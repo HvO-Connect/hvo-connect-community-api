@@ -1,0 +1,34 @@
+﻿{
+  "id": "fgd5542165",
+  "version": 1,
+  "markAsDraft": true,
+  "date": "2024-09-21T22:29:12.698Z",
+  "NameFieldOfProtocol": ["Text"],
+  "State": 0,
+  "Schema": [
+    {
+      "Name": "Daten1",
+      "ID": "uid-1_1726745157220",
+      "Elements": [
+        {
+          "ID": "uid-2_1726745162802",
+          "Value": [
+            "Test"
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "Daten2",
+      "ID": "uid-2_1726745157220",
+      "Elements": [
+        {
+          "ID": "uid-10_1726745288923",
+          "Value": [
+            "12:00"
+          ]
+        }
+      ]
+    }
+  ]
+}

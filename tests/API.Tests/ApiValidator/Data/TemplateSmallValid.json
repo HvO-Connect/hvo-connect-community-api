@@ -1,0 +1,45 @@
+﻿{
+  "Name": "testcase01",
+  "GroupIds": ["/KV Boeblingen/OV Holzgerlingen-Altdorf"],
+  "Description": "test01",
+  "Language": "de-de",
+  "ApprovalProcess": false,
+  "NameFieldOfProtocol": [
+    "uid-2_1726745162802"
+  ],
+  "Actions": [],
+  "Schema": [
+    {
+      "Name": "Daten1",
+      "ID": "uid-1_1726745157220",
+      "Elements": [
+        {
+          "Name": "Textfeld",
+          "ID": "uid-2_1726745162802",
+          "Type": "Text",
+          "Regex": "",
+          "Mandatory": true,
+          "AbleToDeactivateMandatory": false,
+          "OwnText": true,
+          "Options": []
+        }
+      ]
+    },
+    {
+      "Name": "Daten2",
+      "ID": "uid-2_1726745157220",
+      "Elements": [
+        {
+          "Name": "Uhrzeit",
+          "ID": "uid-10_1726745288923",
+          "Type": "Time",
+          "Regex": "",
+          "Mandatory": true,
+          "AbleToDeactivateMandatory": false,
+          "OwnText": false,
+          "Options": []
+        }
+      ]
+    }
+  ]
+}

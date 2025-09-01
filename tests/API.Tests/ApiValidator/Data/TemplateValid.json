@@ -1,0 +1,210 @@
+﻿{
+  "Name": "testcase01",
+  "GroupIds": ["/KV Boeblingen/OV Holzgerlingen-Altdorf"],
+  "Description": "test01",
+  "Language": "de-de",
+  "ApprovalProcess": false,
+  "NameFieldOfProtocol": [
+    "uid-2_1726745162802",
+    "uid-2_1726745162803"
+  ],
+  "Actions": [],
+  "Schema": [
+    {
+      "Name": "Daten1",
+      "ID": "uid-1_1726745157220",
+      "Elements": [
+        {
+          "Name": "Textfeld",
+          "ID": "uid-2_1726745162802",
+          "Type": "Text",
+          "Regex": "",
+          "Mandatory": true,
+          "AbleToDeactivateMandatory": false,
+          "OwnText": true,
+          "Options": []
+        },
+        {
+          "Name": "SmallText",
+          "ID": "uid-2_1726745162803",
+          "Type": "SmallText",
+          "Regex": "",
+          "Mandatory": true,
+          "AbleToDeactivateMandatory": false,
+          "OwnText": true,
+          "Options": []
+        },
+        {
+          "Name": "Adresse",
+          "ID": "uid-2_1726745162804",
+          "Type": "Address",
+          "Regex": "",
+          "Mandatory": true,
+          "AbleToDeactivateMandatory": false,
+          "OwnText": true,
+          "Options": [
+            "{\"Name\":\"Straße\",\"Type\":\"Street\"}",
+            "{\"Name\":\"Stadt\",\"Type\":\"City\"}",
+            "{\"Name\":\"Postleitzahl\",\"Type\":\"ZipCode\"}",
+            "{\"Name\":\"Land\",\"Type\":\"Country\"}",
+            "{\"Name\":\"Hausnummer\",\"Type\":\"house number\"}",
+            "{\"Name\":\"Zusatz\",\"Type\":\"Addition\"}"
+          ]
+        },
+        {
+          "Name": "ProcessNumber",
+          "ID": "uid-2_1726745162805",
+          "Type": "ProcessNumber",
+          "Regex": "",
+          "Mandatory": true,
+          "AbleToDeactivateMandatory": false,
+          "OwnText": true,
+          "Options": [
+            "Street",
+            "City",
+            "ZipCode",
+            "Country",
+            "house number",
+            "Addition"
+          ]
+        },
+        {
+          "Name": "Personaldata",
+          "ID": "uid-2_1726745162806",
+          "Type": "Personaldata",
+          "Regex": "",
+          "Mandatory": true,
+          "AbleToDeactivateMandatory": false,
+          "OwnText": true,
+          "Options" : [
+            "{\"Name\": \"Vorname\", \"Type\": \"Firstname\"}",
+            "{\"Name\": \"Nachname\", \"Type\": \"Lastname\"}",
+            "{\"Name\": \"Geburtstag\", \"Type\": \"Birthday\"}",
+            "{\"Name\": \"Geschlecht\", \"Type\": \"Gender\"}"
+          ]
+        },
+        {
+          "Name": "Einzelauswahl",
+          "ID": "uid-3_1726745172501",
+          "Type": "Singleselect",
+          "Regex": "",
+          "Mandatory": false,
+          "AbleToDeactivateMandatory": false,
+          "OwnText": false,
+          "Options": [
+            "Option1",
+            "Option2",
+            "Option3"
+          ]
+        },
+        {
+          "Name": "Mehrfachauswahl",
+          "ID": "uid-4_1726745197963",
+          "Type": "Multiselect",
+          "Regex": "",
+          "Mandatory": true,
+          "AbleToDeactivateMandatory": true,
+          "OwnText": false,
+          "Options": [
+            "Option1",
+            "Option2",
+            "Option3"
+          ]
+        },
+        {
+          "Name": "Auswahl MA einzeln",
+          "ID": "uid-5_1726745225047",
+          "Type": "SingleUser",
+          "Regex": "",
+          "Mandatory": true,
+          "AbleToDeactivateMandatory": false,
+          "OwnText": false,
+          "Options": []
+        },
+        {
+          "Name": "Auswahl MA mehrfach",
+          "ID": "uid-6_1726745225615",
+          "Type": "MultipleUser",
+          "Regex": "",
+          "Mandatory": true,
+          "AbleToDeactivateMandatory": false,
+          "OwnText": false,
+          "Options": []
+        }
+      ]
+    },
+    {
+      "Name": "Daten2",
+      "ID": "uid-2_1726745157220",
+      "Elements": [
+        {
+          "Name": "Uhrzeit",
+          "ID": "uid-10_1726745288923",
+          "Type": "Time",
+          "Regex": "",
+          "Mandatory": true,
+          "AbleToDeactivateMandatory": false,
+          "OwnText": false,
+          "Options": []
+        },
+        {
+          "Name": "Datum",
+          "ID": "uid-7_1726745226234",
+          "Type": "Date",
+          "Regex": "",
+          "Mandatory": true,
+          "AbleToDeactivateMandatory": false,
+          "OwnText": false,
+          "Options": []
+        },
+        {
+          "Name": "Timestamp",
+          "ID": "uid-8_1726745257468",
+          "Type": "Timestamp",
+          "Regex": "",
+          "Mandatory": true,
+          "AbleToDeactivateMandatory": false,
+          "OwnText": false,
+          "Options": []
+        },
+        {
+          "Name": "YesNo",
+          "ID": "uid-12_1726745257468",
+          "Type": "YesNo",
+          "Options": [
+            "{\"Name\":\"Ja\",\"Type\":\"true\"}",
+            "{\"Name\":\"Nein\",\"Type\":\"false\"}"
+          ],
+          "Mandatory": true
+        },
+        {
+          "Name": "Checkbox",
+          "ID": "uid-13_1726745257468",
+          "Type": "Checkbox",
+          "Options": [],
+          "Mandatory": true
+        },
+        {
+          "Name": "Measurement",
+          "ID": "uid-11_1726745257468",
+          "Type": "Measurement",
+          "Options": [
+            "{\"Name\": \"HF\", \"Type\": \"Heartrate\"}",
+            "{\"Name\": \"Puls\", \"Type\": \"Puls\"}",
+            "{\"Name\": \"SPO2\", \"Type\": \"SPO2\"}",
+            "{\"Name\": \"Temp\", \"Type\": \"Temperature\"}",
+            "{\"Name\": \"RR\", \"Type\": \"NIBP\"}",
+            "{\"Name\": \"IBP\", \"Type\": \"IBP\"}",
+            "{\"Name\": \"Sys\", \"Type\": \"Sys\"}",
+            "{\"Name\": \"Dia\", \"Type\": \"Dia\"}",
+            "{\"Name\": \"SPCO\", \"Type\": \"SPCO\"}",
+            "{\"Name\": \"etCO2\", \"Type\": \"etCO2\"}",
+            "{\"Name\": \"BZ\", \"Type\": \"BZ\"}",
+            "{\"Name\": \"AF\", \"Type\": \"AF\"}"
+          ],
+          "Mandatory": true
+        }
+      ]
+    }
+  ]
+}

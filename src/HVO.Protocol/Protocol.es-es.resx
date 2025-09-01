@@ -1,0 +1,47 @@
+﻿<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>1.3</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="PROTOCOL_DATE" xml:space="preserve">
+    <value>fecha</value>
+  </data>
+  <data name="PROTOCOL_ID" xml:space="preserve">
+    <value>ID de protocolo</value>
+  </data>
+  <data name="PROTOCOL_PAGE" xml:space="preserve">
+    <value>Página</value>
+  </data>
+  <data name="PROTOCOL_STATE" xml:space="preserve">
+    <value>Estado de aprobación del protocolo</value>
+  </data>
+  <data name="PROTOCOL_TIME" xml:space="preserve">
+    <value>Hora del día</value>
+  </data>
+  <data name="STATE_APPROVED" xml:space="preserve">
+    <value>Autorizado</value>
+  </data>
+  <data name="STATE_IN_APPROVAL" xml:space="preserve">
+    <value>En autorización</value>
+  </data>
+  <data name="STATE_NOT_APPROVED" xml:space="preserve">
+    <value>No autorizada</value>
+  </data>
+  <data name="STATE_UNKNOWN" xml:space="preserve">
+    <value>Desconocido</value>
+  </data>
+  <data name="CHANGE_HISTORY" xml:space="preserve">
+    <value>historial de cambios</value>
+  </data>
+  <data name="CHANGED_BY" xml:space="preserve">
+    <value>cambiado por</value>
+  </data>
+</root>

@@ -1,0 +1,132 @@
+﻿{
+  "id": "fgd5542165",
+  "version": 1,
+  "markAsDraft": false,
+  "date": "2024-09-21T22:29:12.698Z",
+  "State": 0,
+  "NameFieldOfProtocol": [
+    "Test",
+    "Test"
+  ],
+  "Schema": [
+    {
+      "Name": "Daten1",
+      "ID": "uid-1_1726745157220",
+      "Elements": [
+        {
+          "ID": "uid-2_1726745162802",
+          "Value": [
+            "Test"
+          ]
+        },
+        {
+          "ID": "uid-2_1726745162803",
+          "Type": "SmallText",
+          "Value": [
+            "Test"
+          ]
+        },
+        {
+          "ID": "uid-2_1726745162804",
+          "Value": [
+            "{\"Type\":\"Street\",\"Value\":\"Musterstraße\"}",
+            "{\"Type\":\"City\",\"Value\":\"Musterstadt\"}",
+            "{\"Type\":\"ZipCode\",\"Value\":\"12345\"}",
+            "{\"Type\":\"Country\",\"Value\":\"Deutschland\"}",
+            "{\"Type\":\"house number\",\"Value\":\"1\"}",
+            "{\"Type\":\"Addition\",\"Value\":\"a\"}"
+          ]
+        },
+        {
+          "ID": "uid-2_1726745162805",
+          "Value":[
+            "123456"
+          ]
+        },
+        {
+          "ID": "uid-2_1726745162806",
+          "Value" : [
+            "{\"Type\": \"Firstname\", \"Value\": \"Max\"}",
+            "{\"Type\": \"Lastname\", \"Value\": \"Mustermann\"}",
+            "{\"Type\": \"Birthday\", \"Value\": \"1.1.2025\"}",
+            "{\"Type\": \"Gender\", \"Value\": \"D\"}"
+          ]
+        },
+        {
+          "ID": "uid-3_1726745172501",
+          "Value": [
+            "Option1"
+          ]
+        },
+        {
+          "ID": "uid-4_1726745197963",
+          "Value": [
+            "Option1",
+            "Option2"
+          ]
+        },
+        {
+          "ID": "uid-5_1726745225047",
+          "Value": [
+            "Option1"
+          ]
+        },
+        {
+          "ID": "uid-6_1726745225615",
+          "Value": [
+            "Option1",
+            "Option2"
+          ]
+        },
+        {
+          "ID": "uid-10_1726745288923",
+          "Value": [
+            "12:00"
+          ]
+        },
+        {
+          "ID": "uid-7_1726745226234",
+          "Value": [
+            "2025-01-01"
+          ]
+        },
+        {
+          "ID": "uid-8_1726745257468",
+          "Value": [
+            "2025-01-01T12:00:00.000Z"
+          ]
+        },
+        {
+          "ID": "uid-12_1726745257468",
+          "Value": [
+            "true"
+          ]
+        },
+        {
+          "ID": "uid-13_1726745257468",
+          "Value": [
+            "true"
+          ]
+        },
+        {
+          "Name": "Measurement",
+          "ID": "uid-11_1726745257468",
+          "Type": "Measurement",
+          "Value": [
+            "{\"Type\": \"Heartrate\", \"Value\": \"80\"}",
+            "{\"Type\": \"Puls\", \"Value\": \"80\"}",
+            "{\"Type\": \"SPO2\", \"Value\": \"98\"}",
+            "{\"Type\": \"Temperature\", \"Value\": \"36.5\"}",
+            "{\"Type\": \"NIBP\", \"Value\": \"120/80\"}",
+            "{\"Type\": \"IBP\", \"Value\": \"120/80\"}",
+            "{\"Type\": \"SPCO\", \"Value\": \"0.5\"}",
+            "{\"Type\": \"etCO2\", \"Value\": \"35\"}",
+            "{\"Type\": \"BZ\", \"Value\": \"100\"}",
+            "{\"Type\": \"AF\", \"Value\": \"0\"}"
+          ],
+          "Mandatory": true
+        }
+      ]
+    }
+  ]
+}

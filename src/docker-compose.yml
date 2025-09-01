@@ -1,0 +1,133 @@
+﻿services:
+  api:
+    image: api
+    networks:
+      - hvo
+    depends_on:
+      - postgres
+      - minio
+      - opensearch
+      - aspire
+    build:
+      context: .
+      dockerfile: API.Dockerfile
+    environment:
+      #todo: change this if you want to:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - DBHost=postgres
+      - DBPort=5432
+      #todo: this HAS to be filled:
+      - DBUsername=db_user
+      - DBPassword=db_password
+      - MinioAccessKey=minio_key
+      - MinioSecretKey=minio_secret_key
+      - MinioUrl=minio:9000
+      - OpenSearchUrl=http://opensearch:9200
+      #todo: this HAS to be filled:
+      - ClientId=web
+      - ClientSecret=
+      - Authority=https://authentification.your-server.de/realms/local-dev/
+      - KeycloakEndpoint=https://authentification.your-server.de/admin/realms/local-dev/
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire:18889
+      - Logging:LogLevel:Default=Debug
+      #todo: ALSO set allowed origins:
+      - AllowedOrigins__0=http://localhost:5173
+      - AllowedOrigins__1=https://authentification.your-server.de
+      - AllowedOrigins__2=https://dev.your-server.de
+      - AllowedOrigins__3=http://localhost
+      - PublicHostname=http://localhost:5173
+      - CookieBaseDomain=localhost
+      #todo: also set this to your needs:
+      - RateLimiting__SecondsPerWindow=120
+      - RateLimiting__RequestsPerSecond=30
+      - RateLimiting__PermitLimit=900
+      - RateLimiting__QueueLimit=0
+      - RateLimiting__DisableLocalBypass=false
+      - Auth__Onboarding__Provider=keycloak
+      - SIGN_CERT_PEM=/app/certificates/cert.pem
+      - SIGN_KEY_PEM=/app/certificates/key.pem
+      - SIGN_CERT_PASSWORD=
+    volumes:
+      - ./certificates/cert.pem:/app/certificates/cert.pem:ro
+      - ./certificates/key.pem:/app/certificates/key.pem:ro
+    ports:
+      - 3000:8080
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8080/health" ]
+
+  postgres:
+    image: docker.io/library/postgres:16.6-alpine
+    restart: always
+    environment:
+      #todo: this HAS to be filled:
+      - POSTGRES_USER=db_user
+      - POSTGRES_DB=hvo
+      - POSTGRES_PASSWORD=db_password
+    networks:
+      - hvo
+    ports:
+      - 5432:5432
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ CMD-SHELL, 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}' ]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  aspire:
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:9.0.0
+    networks:
+      - hvo
+    environment:
+      - DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS=true
+      - Dashboard:Frontend:AuthMode=Unsecured
+    ports:
+      - 18888:18888
+
+  opensearch:
+    image: docker.io/opensearchproject/opensearch:2.18.0
+    ports:
+      - 9200:9200
+      - 9600:9600
+    environment:
+      - cluster.name=opensearch-cluster
+      - discovery.type=single-node
+      - "DISABLE_INSTALL_DEMO_CONFIG=true" # Prevents execution of bundled demo script which installs demo certificates and security configurations to OpenSearch
+      - "DISABLE_SECURITY_PLUGIN=true" # Disables Security plugin
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:9200/_cluster/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    volumes:
+      - os-data:/usr/share/opensearch/data
+    networks:
+      - hvo
+
+  minio:
+    image: docker.io/minio/minio:RELEASE.2025-01-20T14-49-07Z
+    ports:
+      - 9000:9000
+      - 9001:9001
+    command: server /data --console-address ":9001"
+    environment:
+      #todo: this HAS to be filled:
+      - MINIO_ACCESS_KEY=minio_key
+      - MINIO_SECRET_KEY=minio_secret_key
+    healthcheck:
+      test: [ "CMD", "curl", "-I", "minio:9000/minio/health/live" ]
+    volumes:
+      - minio-data:/data
+    networks:
+      - hvo
+
+
+networks:
+  hvo:
+
+volumes:
+  db-data:
+  os-data:
+  minio-data:
+  keycloak-data:

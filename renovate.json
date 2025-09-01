@@ -1,0 +1,12 @@
+﻿{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "dependencyDashboard": true,
+  "configMigration": true,
+  "dependencyDashboardOSVVulnerabilitySummary": "all",
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "labels": ["kind::security"]
+  },
+  "baseBranches": ["main", "/^release\\/.*/", "develop"]
+}

@@ -1,0 +1,47 @@
+﻿<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>1.3</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="STATE_UNKNOWN" xml:space="preserve">
+    <value>Неизвестный</value>
+  </data>
+  <data name="PROTOCOL_DATE" xml:space="preserve">
+    <value>дата</value>
+  </data>
+  <data name="PROTOCOL_ID" xml:space="preserve">
+    <value>ID протокола</value>
+  </data>
+  <data name="PROTOCOL_PAGE" xml:space="preserve">
+    <value>Страница</value>
+  </data>
+  <data name="PROTOCOL_STATE" xml:space="preserve">
+    <value>Статус утверждения протокола</value>
+  </data>
+  <data name="PROTOCOL_TIME" xml:space="preserve">
+    <value>Время суток</value>
+  </data>
+  <data name="STATE_APPROVED" xml:space="preserve">
+    <value>Уполномоченный</value>
+  </data>
+  <data name="STATE_IN_APPROVAL" xml:space="preserve">
+    <value>В авторизации</value>
+  </data>
+  <data name="STATE_NOT_APPROVED" xml:space="preserve">
+    <value>Не разрешено</value>
+  </data>
+  <data name="CHANGE_HISTORY" xml:space="preserve">
+    <value>история изменений</value>
+  </data>
+  <data name="CHANGED_BY" xml:space="preserve">
+    <value>изменено</value>
+  </data>
+</root>
