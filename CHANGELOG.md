@@ -1,9 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [2.1.2] - 2026-12-27
 
-This version belongs to version 2.1.1 of the app. Update the API first, then the app.
+This version belongs to version 2.1.2 of the app. Update the API first, then the app.
 
 ### Added
 - New fields, for example ventilation, blood gas, vascular access, perfusor, injury map, Glasgow Coma Scale, status times and vehicle trips

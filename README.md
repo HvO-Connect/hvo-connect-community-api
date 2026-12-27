@@ -11,6 +11,8 @@ creates the PDFs and checks the permissions. It is written in C# with ASP.NET Co
 
 The API and the app must have the same release. Try the demo: <https://hvo-connect.de/demo/>
 
+New here? [GETTING_STARTED.md](GETTING_STARTED.md) sets up Keycloak, the API and the app step by step.
+
 ## Run the API with Docker
 
 1. Clone this repository and open the folder `src`:
@@ -73,7 +75,8 @@ The API and the app need different clients in the same realm. Create this one fo
 
 - Client authentication: on
 - Authentication flow: only **Service accounts roles**
-- Service account roles: `view-users` of the client `realm-management`. The API only reads the users and their roles.
+- Service account roles: `view-users` and `view-realm` of the client `realm-management`. The API only reads the users and their roles.
+- Client scope, only in Keycloak 26.8.2 or newer: `kc-admin-api` as **Default**. Without it, Keycloak answers `401` and the API cannot copy the users.
 
 Enter its name in `AuthProviders__Keycloak__ServiceClientId` and its secret in `AuthProviders__Keycloak__ClientSecret`.
 The client of the app is described in the [README of the app](https://github.com/HvO-Connect/hvo-connect-community-app#keycloak-client).
