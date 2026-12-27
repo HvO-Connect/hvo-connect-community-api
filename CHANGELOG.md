@@ -32,6 +32,7 @@ This version belongs to version 2.1.2 of the app. Update the API first, then the
 ### Upgrade
 - Make a backup of the database first. The API updates the database when it starts.
 - Create `src/.env` from `src/.env.example` and enter your old values there. The old `docker-compose.yml` is replaced.
+- Keycloak 26.8.2 or newer: add the client scope `kc-admin-api` to the client of the API, see the README.
 
 ## [v1] - 2025-08-31
 ### Added

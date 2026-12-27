@@ -63,7 +63,7 @@ On Linux without Docker Desktop, use the IP address of your computer instead, fo
    | Authentication flow | only **Service account roles** |
 
 2. Open the tab **Service account roles** -> **Assign role** -> **Client roles** and assign `view-users` and `view-realm` of
-   `realm-management`. The API reads the users and their roles with it. It cannot change them.
+   `realm-management`. The API uses them to read the users and their roles. It cannot change anything.
 3. Open the tab **Client scopes** -> **Add client scope**, select `kc-admin-api` and add it as **Default**.
 4. Open the tab **Credentials** and copy the **Client secret**. You need it in the next step.
 

@@ -35,6 +35,7 @@ New here? [GETTING_STARTED.md](GETTING_STARTED.md) sets up Keycloak, the API and
    openssl req -x509 -newkey rsa:3072 -nodes -days 3650 -subj "/CN=HvO-Connect" -keyout certificates/key.pem -out certificates/cert.pem
    ```
 
+   In Git Bash on Windows, put `MSYS_NO_PATHCONV=1` in front of the `openssl` command.
    The container must be able to read both files. Git ignores them, never commit the key.
 
 4. Build and start everything:
@@ -74,7 +75,7 @@ All settings are in `src/.env`. The file `.env.example` lists and explains them.
 The API and the app need different clients in the same realm. Create this one for the API:
 
 - Client authentication: on
-- Authentication flow: only **Service accounts roles**
+- Authentication flow: only **Service account roles**
 - Service account roles: `view-users` and `view-realm` of the client `realm-management`. The API only reads the users and their roles.
 - Client scope, only in Keycloak 26.8.2 or newer: `kc-admin-api` as **Default**. Without it, Keycloak answers `401` and the API cannot copy the users.
 
