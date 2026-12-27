@@ -9,49 +9,19 @@
       - opensearch
       - aspire
     build:
-      context: .
-      dockerfile: API.Dockerfile
+      context: ..
+      dockerfile: src/API.Dockerfile
+    # All settings are in .env, see .env.example.
+    env_file:
+      - .env
     environment:
-      #todo: change this if you want to:
-      - ASPNETCORE_ENVIRONMENT=Development
-      - DBHost=postgres
-      - DBPort=5432
-      #todo: this HAS to be filled:
-      - DBUsername=db_user
-      - DBPassword=db_password
-      - MinioAccessKey=minio_key
-      - MinioSecretKey=minio_secret_key
-      - MinioUrl=minio:9000
-      - OpenSearchUrl=http://opensearch:9200
-      #todo: this HAS to be filled:
-      - ClientId=web
-      - ClientSecret=
-      - Authority=https://authentification.your-server.de/realms/local-dev/
-      - KeycloakEndpoint=https://authentification.your-server.de/admin/realms/local-dev/
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire:18889
-      - Logging:LogLevel:Default=Debug
-      #todo: ALSO set allowed origins:
-      - AllowedOrigins__0=http://localhost:5173
-      - AllowedOrigins__1=https://authentification.your-server.de
-      - AllowedOrigins__2=https://dev.your-server.de
-      - AllowedOrigins__3=http://localhost
-      - PublicHostname=http://localhost:5173
-      - CookieBaseDomain=localhost
-      #todo: also set this to your needs:
-      - RateLimiting__SecondsPerWindow=120
-      - RateLimiting__RequestsPerSecond=30
-      - RateLimiting__PermitLimit=900
-      - RateLimiting__QueueLimit=0
-      - RateLimiting__DisableLocalBypass=false
-      - Auth__Onboarding__Provider=keycloak
-      - SIGN_CERT_PEM=/app/certificates/cert.pem
-      - SIGN_KEY_PEM=/app/certificates/key.pem
-      - SIGN_CERT_PASSWORD=
+      - OTEL_EXPORTER_OTLP_HEADERS=x-otlp-api-key=${ASPIRE_OTLP_API_KEY}
     volumes:
       - ./certificates/cert.pem:/app/certificates/cert.pem:ro
       - ./certificates/key.pem:/app/certificates/key.pem:ro
     ports:
       - 3000:8080
+    userns_mode: keep-id
     healthcheck:
       test: [ "CMD", "curl", "-f", "http://localhost:8080/health" ]
 
@@ -59,10 +29,9 @@
     image: docker.io/library/postgres:16.6-alpine
     restart: always
     environment:
-      #todo: this HAS to be filled:
-      - POSTGRES_USER=db_user
+      - POSTGRES_USER=${DBUsername}
       - POSTGRES_DB=hvo
-      - POSTGRES_PASSWORD=db_password
+      - POSTGRES_PASSWORD=${DBPassword}
     networks:
       - hvo
     ports:
@@ -70,7 +39,7 @@
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
-      test: [ CMD-SHELL, 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}' ]
+      test: [ CMD-SHELL, 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}' ]
       interval: 10s
       timeout: 3s
       retries: 3
@@ -80,8 +49,15 @@
     networks:
       - hvo
     environment:
-      - DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS=true
-      - Dashboard:Frontend:AuthMode=Unsecured
+      # Token for the login in the browser, see .env.
+      - Dashboard:Frontend:AuthMode=BrowserToken
+      - Dashboard:Frontend:BrowserToken=${ASPIRE_BROWSER_TOKEN}
+      # Only accepts logs and traces that carry this key.
+      - Dashboard:Otlp:AuthMode=ApiKey
+      - Dashboard:Otlp:PrimaryApiKey=${ASPIRE_OTLP_API_KEY}
+    volumes:
+      # Keeps the browser session valid after the container is recreated.
+      - aspire-keys:/home/app/.aspnet/DataProtection-Keys
     ports:
       - 18888:18888
 
@@ -112,9 +88,8 @@
       - 9001:9001
     command: server /data --console-address ":9001"
     environment:
-      #todo: this HAS to be filled:
-      - MINIO_ACCESS_KEY=minio_key
-      - MINIO_SECRET_KEY=minio_secret_key
+      - MINIO_ACCESS_KEY=${MinioAccessKey}
+      - MINIO_SECRET_KEY=${MinioSecretKey}
     healthcheck:
       test: [ "CMD", "curl", "-I", "minio:9000/minio/health/live" ]
     volumes:
@@ -127,6 +102,7 @@ networks:
   hvo:
 
 volumes:
+  aspire-keys:
   db-data:
   os-data:
   minio-data:

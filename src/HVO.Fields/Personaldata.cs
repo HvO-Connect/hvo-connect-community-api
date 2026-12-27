@@ -1,6 +1,7 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using HVO.Domain;
-using Quartz.Util;
+using HVO.Domain.Data;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -9,7 +10,23 @@ namespace HVO.Fields;
 
 public class Personaldata(Element element, FilledElements? filledElement, bool? draft) : Fields(element, filledElement, draft)
 {
-    private readonly List<string> _personaldata = ["Firstname", "Lastname", "Birthday", "Gender"];
+    private const string InsuranceNameType = "InsuranceName";
+    private const string SelfPayerType = "SelfPayer";
+
+    private static readonly List<string> PersonalDataTypes = ["Firstname", "Lastname", "Birthday", "Gender"];
+    // Entered by hand or read from the health insurance card
+    private static readonly List<string> AddressTypes = ["Street", "HouseNumber", "ZipCode", "City"];
+    private static readonly List<string> InsuranceTypes = [InsuranceNameType, "InsuranceIk", "InsuranceNumber"];
+
+    // Also the order in the PDF
+    private static readonly List<string> AllTypes = [..PersonalDataTypes, ..AddressTypes, SelfPayerType, ..InsuranceTypes];
+
+    // Needed in a required field if the template contains them
+    private static readonly List<string> MandatoryTypes = ["Firstname", "Lastname", InsuranceNameType];
+
+    // Checked with Regexes
+    private static readonly List<string> RegexValidatedTypes = ["Gender", "InsuranceIk", "InsuranceNumber"];
+
     public override string Type => "Personaldata";
     public override bool ValidateTemplate()
     {
@@ -19,13 +36,14 @@ public class Personaldata(Element element, FilledElements? filledElement, bool? 
             {
                 return false;
             }
-            if (element.Options.Count > _personaldata.Count)
+            var types = convertToOptionClasses().Select(x => x.Type).ToList();
+            if (types.Distinct().Count() != types.Count || !types.All(AllTypes.Contains))
             {
                 return false;
             }
-            var optionClasses = convertToOptionClasses();
-            return optionClasses.All(x => _personaldata.Contains(x.Type));
-
+            // Card data and self-payer need the name of the insurance in the template.
+            return !types.Any(type => type == SelfPayerType || InsuranceTypes.Contains(type))
+                   || types.Contains(InsuranceNameType);
         }
         catch (Exception e)
         {
@@ -41,39 +59,65 @@ public class Personaldata(Element element, FilledElements? filledElement, bool? 
             {
                 return false;
             }
-            if (filledElement.Value.Any(v => v.IsNullOrWhiteSpace()))
+            if (filledElement.Value.All(v => v.IsNullOrWhiteSpace()))
             {
                 return !CheckMandeatory();
             }
             List<ValueClass> valueClasses = filledElement.Value
-                .Select(jsonString => JsonSerializer.Deserialize<ValueClass>(jsonString)).ToList()!;
+                .Select(jsonString => JsonSerializer.Deserialize<ValueClass>(jsonString!)).ToList()!;
 
             var optionClasses = convertToOptionClasses();
             if (optionClasses.Count != valueClasses.Count)
             {
                 return false;
             }
-            if (valueClasses.FirstOrDefault()!.Name.IsNullOrWhiteSpace())
+            if (!valueClasses.First().Name.IsNullOrWhiteSpace()
+                && !valueClasses.All(x => optionClasses.Any(option => option.Name == x.Name)))
             {
-                return valueClasses.All(x =>
-                    (!x.Value.IsNullOrWhiteSpace() || !CheckMandeatory()) &&
-                    optionClasses.Any(option => option.Type == x.Type));
+                return false;
             }
 
+            var filledValues = valueClasses.Where(x => !x.Value.IsNullOrWhiteSpace()).ToList();
+            if (!filledValues.All(x => optionClasses.Any(option => option.Type == x.Type) && MatchesRegex(x)))
             {
-                if (!valueClasses.All(x => optionClasses.Any(option => option.Name == x.Name)))
-                {
-                    return false;
-                }
+                return false;
             }
-            var nullCheck = valueClasses.All(x => (!x.Value.IsNullOrWhiteSpace() || !CheckMandeatory()));
-            return nullCheck && valueClasses.All(x => optionClasses.Any(option => option.Type == x.Type));
+            if (filledValues.Any(x => x.Type == SelfPayerType && !bool.TryParse(x.Value, out _)))
+            {
+                return false;
+            }
 
+            return !CheckMandeatory() || IsMandatorySatisfied(optionClasses, filledValues);
         }
         catch (Exception e)
         {
             return false;
         }
+    }
+
+    private static bool MatchesRegex(ValueClass value)
+    {
+        if (!RegexValidatedTypes.Contains(value.Type))
+        {
+            return true;
+        }
+        var regex = Regexes.GetRegexes().Single(r => r.Name == value.Type);
+        return Regex.IsMatch(value.Value, regex.Regex);
+    }
+
+    private static bool IsMandatorySatisfied(List<OptionClass> optionClasses, List<ValueClass> filledValues)
+    {
+        var selfPayer = IsSelfPayer(filledValues);
+        var requiredTypes = MandatoryTypes
+            .Where(type => optionClasses.Any(option => option.Type == type))
+            .Where(type => !(selfPayer && type == InsuranceNameType))
+            .ToList();
+        // Without these options, one value is enough.
+        if (requiredTypes.Count == 0)
+        {
+            return filledValues.Count > 0;
+        }
+        return requiredTypes.All(type => filledValues.Any(x => x.Type == type));
     }
 
     public override void Compose(IContainer container, Color color)
@@ -82,72 +126,63 @@ public class Personaldata(Element element, FilledElements? filledElement, bool? 
         {
             var options = convertToOptionClasses();
             var values = convertToValueClasses();
-            container.Column(column =>
-            {
-                column.Item()
-                    .Row(row =>
+            var selfPayer = IsSelfPayer(values);
+            ComposeLabelAbove(container, color, body =>
+                body.Border((float)0.5)
+                    .BorderColor(Colors.Black)
+                    .ShrinkVertical()
+                    .Padding(3)
+                    .Column(innerColumn =>
                     {
-                        row.Spacing(5);
-                        row.RelativeItem().Text(element.Name).Bold().FontColor(color);
-                        row.RelativeItem(2)
-                            .Border((float)0.5)
-                            .BorderColor(Colors.Black)
-                            .ShrinkVertical()
-                            .Padding(3)
-                            .Column(innerColumn =>
+                        foreach (var type in AllTypes)
+                        {
+                            var index = options.FindIndex(x => x.Type == type);
+                            if (index == -1)
                             {
-                                innerColumn.Item().Row(innerRow =>
-                                {
-                                    var indexFirstname = options.FindIndex(x => x.Type == "Firstname");
-                                    if (indexFirstname == -1)
-                                    {
-                                        return;
-                                    }
-
-                                    var firstName = values[indexFirstname]?.Value;
-                                    innerRow.Spacing(5);
-                                    innerRow.RelativeItem().Text(options[indexFirstname].Name + ":").Bold().FontColor(color);
-                                    innerRow.RelativeItem(2).Text(firstName).FontColor(color);
-                                });
-                                innerColumn.Item().Row(innerRow =>
-                                {
-                                    var indexLastname = options.FindIndex(x => x.Type == "Lastname");
-                                    if (indexLastname == -1)
-                                    {
-                                        return;
-                                    }
-                                    var lastName = values[indexLastname]?.Value;
-                                    innerRow.Spacing(5);
-                                    innerRow.RelativeItem().Text(options[indexLastname].Name + ":").Bold().FontColor(color);
-                                    innerRow.RelativeItem(2).Text(lastName).FontColor(color);
-                                });
-                                innerColumn.Item().Row(innerRow =>
-                                {
-                                    var indexBirthday = options.FindIndex(x => x.Type == "Birthday");
-                                    if (indexBirthday == -1)
-                                    {
-                                        return;
-                                    }
-                                    var birthday = values[indexBirthday]?.Value;
-                                    innerRow.Spacing(5);
-                                    innerRow.RelativeItem().Text(options[indexBirthday].Name + ":").Bold().FontColor(color);
-                                    innerRow.RelativeItem(2).Text(birthday).FontColor(color);
-                                });
-                                innerColumn.Item().Row(innerRow =>
-                                {
-                                    var indexGender = options.FindIndex(x => x.Type == "Gender");
-                                    if (indexGender == -1)
-                                    {
-                                        return;
-                                    }
-                                    var gender = values[indexGender]?.Value;
-                                    innerRow.Spacing(5);
-                                    innerRow.RelativeItem().Text(options[indexGender].Name + ":").Bold().FontColor(color);
-                                    innerRow.RelativeItem(2).Text(gender).FontColor(color);
-                                });
+                                continue;
+                            }
+                            // Self-payers have no card data.
+                            if (selfPayer ? InsuranceTypes.Contains(type) : type == SelfPayerType)
+                            {
+                                continue;
+                            }
+                            var value = FormatValue(type, values.ElementAtOrDefault(index)?.Value);
+                            innerColumn.Item().Row(innerRow =>
+                            {
+                                innerRow.Spacing(5);
+                                innerRow.RelativeItem().Text(options[index].Name + ":").Bold().FontColor(color);
+                                innerRow.RelativeItem(2).Text(value).FontColor(color);
                             });
-                    });
-            });
+                        }
+                    }));
         }
+    }
+
+    private string? FormatValue(string type, string? raw) => type switch
+    {
+        "Birthday" => FormatBirthday(raw),
+        "Gender" => FormatGender(raw),
+        SelfPayerType => Loc("PERSONALDATA_SELFPAYER_YES"),
+        _ => raw
+    };
+
+    private static bool IsSelfPayer(IEnumerable<ValueClass?> values) =>
+        values.Any(x => x?.Type == SelfPayerType && bool.TryParse(x.Value, out var selfPayer) && selfPayer);
+
+    // Unknown values of older protocols are shown unchanged.
+    private string? FormatGender(string? raw) => raw switch
+    {
+        "M" => Loc("PERSONALDATA_GENDER_M"),
+        "W" => Loc("PERSONALDATA_GENDER_W"),
+        _ => raw
+    };
+
+    private static string FormatBirthday(string? raw)
+    {
+        if (raw.IsNullOrWhiteSpace())
+        {
+            return raw ?? string.Empty;
+        }
+        return LocalDateTimeParser.DisplayDate(raw);
     }
 }

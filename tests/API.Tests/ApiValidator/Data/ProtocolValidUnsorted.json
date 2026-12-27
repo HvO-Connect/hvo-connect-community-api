@@ -14,20 +14,28 @@
       "ID": "uid-1_1726745157220",
       "Elements": [
         {
-          "ID": "uid-2_1726745162802",
-          "Value": [
-            "Test"
-          ]
-        },
-        {
           "ID": "uid-2_1726745162804",
           "Value": [
+            "{\"Type\":\"Name\",\"Value\":\"Klinikum Musterstadt\"}",
             "{\"Type\":\"Street\",\"Value\":\"Musterstraße\"}",
             "{\"Type\":\"City\",\"Value\":\"Musterstadt\"}",
             "{\"Type\":\"ZipCode\",\"Value\":\"12345\"}",
             "{\"Type\":\"Country\",\"Value\":\"Deutschland\"}",
             "{\"Type\":\"house number\",\"Value\":\"1\"}",
             "{\"Type\":\"Addition\",\"Value\":\"a\"}"
+          ]
+        },
+        {
+          "ID": "uid-2_1726745162802",
+          "Value": [
+            "Test"
+          ]
+        },
+        {
+          "ID": "uid-2_1726745162803",
+          "Type": "SmallText",
+          "Value": [
+            "Test"
           ]
         },
         {
@@ -41,15 +49,30 @@
           "Value" : [
             "{\"Type\": \"Firstname\", \"Value\": \"Max\"}",
             "{\"Type\": \"Lastname\", \"Value\": \"Mustermann\"}",
-            "{\"Type\": \"Birthday\", \"Value\": \"1.1.2025\"}",
-            "{\"Type\": \"Gender\", \"Value\": \"D\"}"
+            "{\"Type\": \"Birthday\", \"Value\": \"1990-05-23\"}",
+            "{\"Type\": \"Gender\", \"Value\": \"M\"}",
+            "{\"Type\": \"InsuranceName\", \"Value\": \"AOK BY\"}",
+            "{\"Type\": \"InsuranceIk\", \"Value\": \"108310400\"}",
+            "{\"Type\": \"InsuranceNumber\", \"Value\": \"A123456780\"}"
           ]
         },
         {
-          "ID": "uid-2_1726745162803",
-          "Type": "SmallText",
+          "ID": "uid-3_1726745172501",
           "Value": [
-            "Test"
+            "Option1"
+          ]
+        },
+        {
+          "ID": "uid-6_1726745225615",
+          "Value": [
+            "Option1",
+            "Option2"
+          ]
+        },
+        {
+          "ID": "uid-signature_1",
+          "Value": [
+            "{\"w\":8,\"h\":1,\"b\":\"AQ==\"}"
           ]
         },
         {
@@ -64,19 +87,6 @@
           "Value": [
             "Option1"
           ]
-        },
-        {
-          "ID": "uid-6_1726745225615",
-          "Value": [
-            "Option1",
-            "Option2"
-          ]
-        },
-        {
-          "ID": "uid-3_1726745172501",
-          "Value": [
-            "Option1"
-          ]
         }
       ]
     },
@@ -85,15 +95,165 @@
       "ID": "uid-2_1726745157220",
       "Elements": [
         {
+          "Name": "Statuszeiten",
+          "ID": "uid-statustimes_1",
+          "Type": "StatusTimes",
+          "Value": [
+            "{\"Type\":\"Status7\",\"Value\":\"10:05\"}",
+            "{\"Type\":\"Alarmzeit\",\"Value\":\"09:00\"}",
+            "{\"Type\":\"Datum\",\"Value\":\"2026-02-07\"}",
+            "{\"Type\":\"Status3\",\"Value\":\"09:15\"}",
+            "{\"Type\":\"Status4\",\"Value\":\"09:30\"}",
+            "{\"Type\":\"Status8\",\"Value\":\"10:30\"}",
+            "{\"Type\":\"Einsatzende\",\"Value\":\"11:00\"}"
+          ],
+          "Mandatory": true
+        },
+        {
+          "ID": "uid-injurymap_1",
+          "Value": [
+            "{\"id\":\"marker-1\",\"x\":0.5,\"y\":0.35,\"view\":\"front\",\"text\":\"Schürfwunde am Brustkorb\",\"image\":null}",
+            "{\"id\":\"marker-2\",\"x\":0.52,\"y\":0.62,\"view\":\"back\",\"text\":\"Hämatom unterer Rücken\",\"image\":null}",
+            "{\"id\":\"marker-3\",\"x\":0.2,\"y\":0.52,\"view\":\"front\",\"text\":\"Prellung linker Arm – längerer Beschreibungstext um die Zeilenhöhe zu testen\",\"image\":\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVQI12NgAAIABQAABjE+ibYAAAAASUVORK5CYII=\"}"
+          ],
+          "History": [
+            {
+              "Value": [
+                "{\"id\":\"marker-1\",\"x\":0.5,\"y\":0.35,\"view\":\"front\",\"text\":\"Erste Erfassung\",\"image\":null}"
+              ],
+              "ModifiedAt": "2025-01-14T10:30:00Z",
+              "ModifiedBy": "Max Mustermann"
+            }
+          ]
+        },
+        {
           "ID": "uid-10_1726745288923",
           "Value": [
             "12:00"
           ]
         },
         {
-          "ID": "uid-7_1726745226234",
+          "ID": "uid-helperhours_1",
+          "Type": "MultipleHelperHours",
           "Value": [
-            "2025-01-01"
+            "{\"UserId\":\"5c3b1a2e-3333-4a2b-9c3d-000000000001\",\"UserName\":\"Erika Musterhelfer\",\"Start\":\"2026-01-15T08:00:00.000Z\",\"End\":\"2026-01-15T12:00:00.000Z\"}",
+            "{\"UserName\":\"Gasthelfer Ohne Konto\",\"Start\":\"2026-01-15T09:00:00.000Z\",\"End\":\"2026-01-15T10:30:00.000Z\"}"
+          ],
+          "Mandatory": true
+        },
+        {
+          "ID": "uid-11_17906745255471",
+          "Value": [
+            "{\"Drug\":\"Norepinephrine\",\"Rate\":2.5,\"RateUnit\":\"ml/h\",\"Concentration\":0.1,\"ConcentrationUnit\":\"mg/ml\",\"Volume\":50,\"Start\":\"2026-03-17T12:00:00Z\",\"Stop\":\"2026-03-17T12:30:00Z\"}",
+            "{\"Bolus\":true,\"Drug\":\"Norepinephrine\",\"Concentration\":0.1,\"ConcentrationUnit\":\"mg/ml\",\"Volume\":20,\"Start\":\"2026-03-17T12:00:00Z\"}",
+            "{\"Drug\":\"Heparin\",\"Rate\":1.0,\"RateUnit\":\"ml/h\",\"Concentration\":0.05,\"ConcentrationUnit\":\"mg/ml\",\"Volume\":20,\"Start\":\"2026-03-17T12:05:00Z\",\"Stop\":\"2026-03-17T12:25:00Z\"}"
+          ]
+        },
+        {
+          "ID": "uid-volume-in_1726745255474",
+          "Type": "VolumeIn",
+          "Value": [
+            "{\"SubstanceText\":\"NaCl 0,9 %\",\"Volume\":500,\"VolumeUnit\":\"ml\",\"Start\":\"2026-06-02T12:00:00Z\",\"Stop\":\"2026-06-02T13:00:00Z\",\"Note\":\"i.v. und noch ganz ganz viel mehr text bis es nicht mehr geht. Bla bla bla ..... lorem ipsum etc. etc.\"}",
+            "{\"SubstanceText\":\"Noradrenalin\",\"Rate\":2.5,\"RateUnit\":\"ml/h\",\"Concentration\":0.1,\"ConcentrationUnit\":\"mg/ml\",\"Start\":\"2026-06-02T12:15:00Z\",\"Stop\":\"2026-06-02T13:00:00Z\"}",
+            "{\"SubstanceText\":\"Wasser\",\"Volume\":250,\"VolumeUnit\":\"ml\",\"Time\":\"2026-06-02T14:00:00Z\",\"Note\":\"oral - testtttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\"}"
+          ]
+        },
+        {
+          "ID": "uid-volume-out_1726745255475",
+          "Type": "VolumeOut",
+          "Value": [
+            "{\"SubstanceText\":\"Urin\",\"Volume\":300,\"VolumeUnit\":\"ml\",\"Time\":\"2026-06-02T14:30:00Z\",\"Note\":\"DK\"}",
+            "{\"SubstanceText\":\"Blutverlust\",\"Volume\":800,\"VolumeUnit\":\"ml\",\"Start\":\"2026-06-02T13:00:00Z\",\"Stop\":\"2026-06-02T14:00:00Z\",\"Note\":\"geschätzt\"}",
+            "{\"SubstanceText\":\"Erbrochenes\",\"Volume\":150,\"VolumeUnit\":\"ml\",\"Time\":\"2026-06-02T15:10:00Z\"}"
+          ]
+        },
+        {
+          "ID": "uid-11_17906745255472",
+          "Value": [
+            "{\"PatientName\":\"John Doe\",\"Time\":\"14:00\",\"AidDescription\":\"Assistance with patient transfer\"}",
+            "{\"PatientName\":\"Jane Smith\",\"Time\":\"01:00\",\"AidDescription\":\"Help with medication administration\"}",
+            "{\"PatientName\":\"Bob Johnson\",\"Time\":\"12:00\",\"AidDescription\":\"Support during patient assessment\"}"
+            ]
+        },
+        {
+          "Name": "Kilometerstand",
+          "ID": "uid-11_17906745255470",
+          "Type": "Odometer",
+          "Value": [
+            "{\"Type\":\"Vehicle\",\"Value\":\" MTW \"}",
+            "{\"Type\":\"Start\",\"Value\":\" 12345 \"}",
+            "{\"Type\":\"End\",\"Value\":\" 12500 \"}"
+          ],
+          "Mandatory": true
+        },
+        {
+          "Name": "Fahrtenbuch",
+          "ID": "uid-vehicletrip_1",
+          "Type": "VehicleTrip",
+          "Value": [
+            "{\"Type\":\"VehicleId\",\"Value\":\"5c3b1a2e-1111-4a2b-9c3d-000000000001\"}",
+            "{\"Type\":\"VehicleLabel\",\"Value\":\"1/83-1\"}",
+            "{\"Type\":\"Start\",\"Value\":\"12345\"}",
+            "{\"Type\":\"End\",\"Value\":\"12390\"}",
+            "{\"Type\":\"UsageStart\",\"Value\":\"2026-01-15T08:00:00.000Z\"}",
+            "{\"Type\":\"UsageEnd\",\"Value\":\"2026-01-15T09:30:00.000Z\"}",
+            "{\"Type\":\"Purpose\",\"Value\":\"Übungsdienst\"}",
+            "{\"Type\":\"DriverUserId\",\"Value\":\"5c3b1a2e-2222-4a2b-9c3d-000000000001\"}",
+            "{\"Type\":\"DriverName\",\"Value\":\"Max Mustermann\"}"
+          ],
+          "Mandatory": true
+        },
+        {
+          "Name": "GCS-Verlauf",
+          "ID": "uid-gcs_1",
+          "Type": "GlasgowComaScale",
+          "Value": [
+            "{\"timestamp\":\"2026-01-15T08:10:00\",\"eye\":\"4\",\"verbal\":\"5\",\"motor\":\"6\"}",
+            "{\"timestamp\":\"2026-01-15T08:40:00\",\"eye\":\"3\",\"verbal\":\"T\",\"motor\":\"5\"}"
+          ],
+          "Mandatory": true
+        },
+        {
+          "Name": "Beatmung",
+          "ID": "uid-ventilation_1",
+          "Type": "Ventilation",
+          "Value": [
+            "{\"timestamp\":\"2026-01-15T08:15:00\",\"mode\":\"PCV+\",\"af\":\"14\",\"ie\":\"1:2\",\"fio2\":\"40\",\"peep\":\"8\",\"deltaPinsp\":\"12\",\"pmax\":\"35\"}",
+            "{\"timestamp\":\"2026-01-15T08:45:00\",\"mode\":\"HFO\",\"fhf\":\"10\",\"amplitude\":\"25\",\"map\":\"12\",\"ie\":\"1:1\",\"vt\":\"2,5\",\"fio2\":\"60\"}"
+          ],
+          "Mandatory": true
+        },
+        {
+          "Name": "Gefäßzugänge",
+          "ID": "uid-vascular_1",
+          "Type": "VascularAccess",
+          "Value": [
+            "{\"type\":\"cvc\",\"location\":\"internalJugularVein\",\"side\":\"right\",\"size\":\"8,5\",\"sizeUnit\":\"Fr\",\"lumens\":\"3\",\"functioningLumens\":\"2\",\"catecholamines\":true,\"insertionDepth\":\"15\",\"positionVerified\":true,\"placedAt\":\"2026-01-15T07:30:00\"}",
+            "{\"type\":\"pvc\",\"location\":\"forearm\",\"side\":\"left\",\"size\":\"18\",\"limitedAsepsis\":true,\"removed\":true}",
+            "{\"type\":\"uvc\",\"location\":\"umbilicus\",\"size\":\"3,5\",\"lumens\":\"2\"}"
+          ],
+          "Mandatory": true
+        },
+        {
+          "Name": "Blutgasanalyse",
+          "ID": "uid-bloodgas_1",
+          "Type": "BloodGas",
+          "Value": [
+            "{\"timestamp\":\"2026-01-15T07:10:00\",\"sampleType\":\"umbilicalArterial\",\"ph\":\"7,112\",\"pco2\":\"62\",\"pco2Unit\":\"mmHg\",\"beEcf\":\"-14,2\",\"hb\":\"15,1\",\"hbUnit\":\"g/dl\",\"lactate\":\"9,8\",\"lactateUnit\":\"mmol/l\"}",
+            "{\"timestamp\":\"2026-01-15T08:30:00\",\"sampleType\":\"capillary\",\"oxygenDelivery\":\"invasive\",\"temperature\":\"33,5\",\"temperatureCorrected\":true,\"fio2\":\"40\",\"ph\":\"7,31\",\"pco2\":\"5,9\",\"pco2Unit\":\"kPa\",\"po2\":\"7,2\",\"po2Unit\":\"kPa\",\"glucose\":\"<20\",\"glucoseUnit\":\"mg/dl\",\"lactate\":\">20\",\"lactateUnit\":\"mmol/l\"}"
+          ],
+          "Mandatory": true
+        },
+        {
+          "ID": "uid-9_1726745257468",
+          "Value": [
+            "2025-01-15T14:30:00.000Z"
+          ]
+        },
+        {
+          "ID": "uid-8_1726745257468",
+          "Value": [
+            "2025-01-01T12:00:00.000Z"
           ]
         },
         {
@@ -109,9 +269,9 @@
           ]
         },
         {
-          "ID": "uid-8_1726745257468",
+          "ID": "uid-7_1726745226234",
           "Value": [
-            "2025-01-01T12:00:00.000Z"
+            "2025-01-01"
           ]
         },
         {
@@ -131,6 +291,40 @@
             "{\"Type\": \"etCO2\", \"Value\": \"35\"}",
             "{\"Type\": \"BZ\", \"Value\": \"100\"}",
             "{\"Type\": \"AF\", \"Value\": \"0\"}"
+          ],
+          "Mandatory": true
+        },
+        {
+          "Name": "Multiple Checkboxes",
+          "ID": "uid-11_17906745255469",
+          "Type": "MultipleCheckbox",
+          "Value": [
+            "Frage 1",
+            "Frage 3"
+          ],
+          "Mandatory": true
+        },
+        {
+          "ID": "uid-mts_1726745255473",
+          "Value": [
+            "{\"Timestamp\":\"2025-01-15T14:00:00Z\",\"Type\":\"Heartrate\",\"Value\":\"80\"}",
+            "{\"Timestamp\":\"2025-01-15T14:05:00Z\",\"Type\":\"Heartrate\",\"Value\":\"85\"}",
+            "{\"Timestamp\":\"2025-01-15T14:00:00Z\",\"Type\":\"SPO2\",\"Value\":\"98\"}",
+            "{\"Timestamp\":\"2025-01-15T14:05:00Z\",\"Type\":\"SPO2\",\"Value\":\"97\"}"
+          ]
+        },
+        {
+          "Name": "Alarmdaten",
+          "ID": "uid-11_1726745257469",
+          "Type": "AlarmAutofill",
+          "Value": [
+            "{\"Type\":\"ID\",\"Value\":\"247\"}",
+            "{\"Type\":\"Meldetext\",\"Value\":\"Unklare Rauchentwicklung\"}",
+            "{\"Type\":\"Stichwort\",\"Value\":\"FEUER3\"}",
+            "{\"Type\":\"Alarmzeit\",\"Value\":\"2026-02-07T14:32:00+01:00\"}",
+            "{\"Type\":\"Adresse\",\"Value\":\"Hauptstraße 247, 12345 Musterstadt\"}",
+            "{\"Type\":\"Patientenname\",\"Value\":\"Max Müller\"}",
+            "{\"Type\":\"Fahrzeuge\",\"Value\":\"KTW 1,NEF 2\"}"
           ],
           "Mandatory": true
         }

@@ -1,6 +1,6 @@
 ﻿{
   "Name": "testcase01",
-  "GroupIds": ["/KV Boeblingen/OV Holzgerlingen-Altdorf"],
+  "GroupIds": ["/Kreisverband/Ortsverein"],
   "Description": "test01",
   "Language": "de-de",
   "ApprovalProcess": false,
@@ -20,9 +20,7 @@
           "Type": "Text",
           "Regex": "",
           "Mandatory": true,
-          "AbleToDeactivateMandatory": false,
-          "OwnText": true,
-          "Options": []
+          "AbleToDeactivateMandatory": false
         },
         {
           "Name": "SmallText",
@@ -30,9 +28,7 @@
           "Type": "SmallText",
           "Regex": "",
           "Mandatory": true,
-          "AbleToDeactivateMandatory": false,
-          "OwnText": true,
-          "Options": []
+          "AbleToDeactivateMandatory": false
         },
         {
           "Name": "Adresse",
@@ -57,16 +53,7 @@
           "Type": "ProcessNumber",
           "Regex": "",
           "Mandatory": true,
-          "AbleToDeactivateMandatory": false,
-          "OwnText": true,
-          "Options": [
-            "Street",
-            "City",
-            "ZipCode",
-            "Country",
-            "house number",
-            "Addition"
-          ]
+          "AbleToDeactivateMandatory": false
         },
         {
           "Name": "Personaldata",
@@ -80,7 +67,10 @@
             "{\"Name\": \"Vorname\", \"Type\": \"Firstname\"}",
             "{\"Name\": \"Nachname\", \"Type\": \"Lastname\"}",
             "{\"Name\": \"Geburtstag\", \"Type\": \"Birthday\"}",
-            "{\"Name\": \"Geschlecht\", \"Type\": \"Gender\"}"
+            "{\"Name\": \"Geschlecht\", \"Type\": \"Gender\"}",
+            "{\"Name\": \"Krankenkasse\", \"Type\": \"InsuranceName\"}",
+            "{\"Name\": \"IK\", \"Type\": \"InsuranceIk\"}",
+            "{\"Name\": \"Versichertennummer\", \"Type\": \"InsuranceNumber\"}"
           ]
         },
         {
@@ -117,9 +107,7 @@
           "Type": "SingleUser",
           "Regex": "",
           "Mandatory": true,
-          "AbleToDeactivateMandatory": false,
-          "OwnText": false,
-          "Options": []
+          "AbleToDeactivateMandatory": false
         },
         {
           "Name": "Auswahl MA mehrfach",
@@ -127,9 +115,16 @@
           "Type": "MultipleUser",
           "Regex": "",
           "Mandatory": true,
-          "AbleToDeactivateMandatory": false,
-          "OwnText": false,
-          "Options": []
+          "AbleToDeactivateMandatory": false
+        }
+        ,
+        {
+          "Name": "Unterschrift",
+          "ID": "uid-signature_1",
+          "Type": "Signature",
+          "Regex": "",
+          "Mandatory": false,
+          "AbleToDeactivateMandatory": false
         }
       ]
     },
@@ -143,9 +138,7 @@
           "Type": "Time",
           "Regex": "",
           "Mandatory": true,
-          "AbleToDeactivateMandatory": false,
-          "OwnText": false,
-          "Options": []
+          "AbleToDeactivateMandatory": false
         },
         {
           "Name": "Datum",
@@ -153,9 +146,7 @@
           "Type": "Date",
           "Regex": "",
           "Mandatory": true,
-          "AbleToDeactivateMandatory": false,
-          "OwnText": false,
-          "Options": []
+          "AbleToDeactivateMandatory": false
         },
         {
           "Name": "Timestamp",
@@ -163,9 +154,15 @@
           "Type": "Timestamp",
           "Regex": "",
           "Mandatory": true,
-          "AbleToDeactivateMandatory": false,
-          "OwnText": false,
-          "Options": []
+          "AbleToDeactivateMandatory": false
+        },
+        {
+          "Name": "Datum und Uhrzeit",
+          "ID": "uid-9_1726745257468",
+          "Type": "DateTime",
+          "Regex": "",
+          "Mandatory": true,
+          "AbleToDeactivateMandatory": false
         },
         {
           "Name": "YesNo",
@@ -181,7 +178,6 @@
           "Name": "Checkbox",
           "ID": "uid-13_1726745257468",
           "Type": "Checkbox",
-          "Options": [],
           "Mandatory": true
         },
         {
@@ -189,7 +185,7 @@
           "ID": "uid-11_1726745257468",
           "Type": "Measurement",
           "Options": [
-            "{\"Name\": \"HF\", \"Type\": \"Heartrate\"}",
+            "{\"Name\": \"Heartrate\", \"Type\": \"Heartrate\"}",
             "{\"Name\": \"Puls\", \"Type\": \"Puls\"}",
             "{\"Name\": \"SPO2\", \"Type\": \"SPO2\"}",
             "{\"Name\": \"Temp\", \"Type\": \"Temperature\"}",
@@ -203,6 +199,163 @@
             "{\"Name\": \"AF\", \"Type\": \"AF\"}"
           ],
           "Mandatory": true
+        },
+        {
+          "Name": "Alarmdaten",
+          "ID": "uid-11_1726745257469",
+          "Type": "AlarmAutofill",
+          "Options": [
+            "{\"Name\":\"ID\",\"Type\":\"ID\"}",
+            "{\"Name\":\"Meldetext\",\"Type\":\"Meldetext\"}",
+            "{\"Name\":\"Stichwort\",\"Type\":\"Stichwort\"}",
+            "{\"Name\":\"Alarmzeit\",\"Type\":\"Alarmzeit\"}",
+            "{\"Name\":\"Adresse\",\"Type\":\"Adresse\"}",
+            "{\"Name\":\"Patientenname\",\"Type\":\"Patientenname\"}",
+            "{\"Name\":\"Fahrzeuge\",\"Type\":\"Fahrzeuge\"}"
+          ],
+          "Mandatory": true
+        },
+        {
+          "Name": "Statuszeiten",
+          "ID": "uid-statustimes_1",
+          "Type": "StatusTimes",
+          "Options": [
+            "{\"Name\":\"Alarmzeit\",\"Type\":\"Alarmzeit\"}",
+            "{\"Name\":\"Datum\",\"Type\":\"Datum\"}"
+          ],
+          "Mandatory": true,
+          "AbleToDeactivateMandatory": false
+        },
+        {
+          "Name": "Multiple Checkboxes",
+          "ID": "uid-11_17906745255469",
+          "Type": "MultipleCheckbox",
+          "Options": [
+            "Frage 1",
+            "Frage 2",
+            "Frage 3"
+          ],
+          "Mandatory": true
+        },
+        {
+          "Name": "Kilometerstand",
+          "ID": "uid-11_17906745255470",
+          "Type": "Odometer",
+          "Options": ["1/83-1", "MTW", "4TW"],
+          "Mandatory": true
+        },
+        {
+          "Name": "Fahrtenbuch",
+          "ID": "uid-vehicletrip_1",
+          "Type": "VehicleTrip",
+          "Mandatory": true
+        },
+        {
+          "Name": "GCS-Verlauf",
+          "ID": "uid-gcs_1",
+          "Type": "GlasgowComaScale",
+          "Mandatory": true
+        },
+        {
+          "Name": "Beatmung",
+          "ID": "uid-ventilation_1",
+          "Type": "Ventilation",
+          "Options": [
+            "{\"Type\":\"Mode\",\"Name\":\"PCV+\",\"Parameters\":[\"af\",\"ie\",\"fio2\",\"peep\",\"deltaPinsp\",\"pmax\"]}",
+            "{\"Type\":\"Mode\",\"Name\":\"HFO\",\"Parameters\":[\"fhf\",\"amplitude\",\"map\",\"ie\",\"vt\",\"fio2\"]}"
+          ],
+          "Mandatory": true
+        },
+        {
+          "Name": "Gefäßzugänge",
+          "ID": "uid-vascular_1",
+          "Type": "VascularAccess",
+          "Options": [],
+          "Mandatory": true
+        },
+        {
+          "Name": "Blutgasanalyse",
+          "ID": "uid-bloodgas_1",
+          "Type": "BloodGas",
+          "Options": [
+            "{\"Type\":\"Parameter\",\"Name\":\"temperature\"}",
+            "{\"Type\":\"Parameter\",\"Name\":\"fio2\"}",
+            "{\"Type\":\"Parameter\",\"Name\":\"ph\"}",
+            "{\"Type\":\"Parameter\",\"Name\":\"pco2\",\"Unit\":\"mmHg\"}",
+            "{\"Type\":\"Parameter\",\"Name\":\"po2\",\"Unit\":\"mmHg\"}",
+            "{\"Type\":\"Parameter\",\"Name\":\"hco3\"}",
+            "{\"Type\":\"Parameter\",\"Name\":\"beEcf\"}",
+            "{\"Type\":\"Parameter\",\"Name\":\"hb\",\"Unit\":\"g/dl\"}",
+            "{\"Type\":\"Parameter\",\"Name\":\"glucose\",\"Unit\":\"mg/dl\"}",
+            "{\"Type\":\"Parameter\",\"Name\":\"lactate\"}"
+          ],
+          "Mandatory": true
+        },
+        {
+          "Name": "Perfusoren",
+          "ID": "uid-11_17906745255471",
+          "Type": "Perfusor",
+          "Options": [
+            "{\"Name\":\"Medikament\",\"Type\":\"Drug\"}",
+            "{\"Name\":\"Rate\",\"Type\":\"Rate\"}",
+            "{\"Name\":\"Einheit\",\"Type\":\"RateUnit\"}",
+            "{\"Name\":\"Konzentration\",\"Type\":\"Concentration\"}",
+            "{\"Name\":\"Konzentrationseinheit\",\"Type\":\"ConcentrationUnit\"}",
+            "{\"Name\":\"Volumen\",\"Type\":\"Volume\"}",
+            "{\"Name\":\"Startzeit\",\"Type\":\"Start\"}",
+            "{\"Name\":\"Stopzeit\",\"Type\":\"Stop\"}"
+          ],
+          "Mandatory": true
+        },
+        {
+          "Name": "Vitalwert-Verlauf",
+          "ID": "uid-mts_1726745255473",
+          "Type": "MeasurementTimeSeries",
+          "Mandatory": false,
+          "AbleToDeactivateMandatory": false,
+          "Options": [
+            "{\"Name\":\"Herzfrequenz\",\"Type\":\"Heartrate\"}",
+            "{\"Name\":\"SPO2\",\"Type\":\"SPO2\"}"
+          ]
+        },
+        {
+          "Name": "Multiple Aid Services",
+          "ID": "uid-11_17906745255472",
+          "Type": "MultipleAidServices",
+          "Options": [
+            "{\"Name\":\"Patientenname\",\"Type\":\"PatientName\"}",
+            "{\"Name\":\"Zeitpunkt\",\"Type\":\"Time\"}",
+            "{\"Name\":\"Hilfeleistung\",\"Type\":\"AidDescription\"}"
+          ],
+          "Mandatory": true
+        },
+        {
+          "Name": "Helferstunden",
+          "ID": "uid-helperhours_1",
+          "Type": "MultipleHelperHours",
+          "Mandatory": true,
+          "AbleToDeactivateMandatory": false
+        },
+        {
+          "Name": "Verletzungskarte",
+          "ID": "uid-injurymap_1",
+          "Type": "InjuryMap",
+          "Mandatory": false,
+          "AbleToDeactivateMandatory": false
+        },
+        {
+          "Name": "Flüssigkeitsaufnahme",
+          "ID": "uid-volume-in_1726745255474",
+          "Type": "VolumeIn",
+          "Mandatory": false,
+          "AbleToDeactivateMandatory": false
+        },
+        {
+          "Name": "Flüssigkeitsverlust",
+          "ID": "uid-volume-out_1726745255475",
+          "Type": "VolumeOut",
+          "Mandatory": false,
+          "AbleToDeactivateMandatory": false
         }
       ]
     }

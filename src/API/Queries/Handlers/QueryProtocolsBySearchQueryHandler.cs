@@ -30,7 +30,17 @@ public class
             .Where(s => !string.IsNullOrWhiteSpace(s))
             .ToHashSet(StringComparer.Ordinal);
 
-        if (!readOwn.Any() && !readGroup.Any())
+        var readChild = (request.ReadChildGroupProtocolsGroupIds ?? Enumerable.Empty<Guid>())
+            .Select(g => g.ToString())
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .ToHashSet(StringComparer.Ordinal);
+
+        var memberGroups = (request.MemberGroupIds ?? Enumerable.Empty<Guid>())
+            .Select(g => g.ToString())
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .ToHashSet(StringComparer.Ordinal);
+
+        if (!readOwn.Any() && !readGroup.Any() && !readChild.Any() && !memberGroups.Any())
             return new List<ProtocolOwner>();
 
         var shouldClauses = new List<Func<QueryContainerDescriptor<ProtocolOwner>, QueryContainer>>();
@@ -40,6 +50,22 @@ public class
             shouldClauses.Add(s => s.Bool(b => b.Must(
                 m => m.Term(t => t.Field(f => f.userID).Value(userIdStr)),
                 m => m.Terms(t => t.Field(f => f.groupID).Terms(readOwn))
+            )));
+        }
+
+        // Own protocols, only drafts and rejected ones
+        if (memberGroups.Any())
+        {
+            shouldClauses.Add(s => s.Bool(b => b.Must(
+                m => m.Term(t => t.Field(f => f.userID).Value(userIdStr)),
+                m => m.Terms(t => t.Field(f => f.groupID).Terms(memberGroups)),
+                m => m.Bool(bb => bb
+                    .Should(
+                        sh => sh.Term(t => t.Field(f => f.ProtocolModel.markAsDraft).Value(true)),
+                        sh => sh.Term(t => t.Field(f => f.ProtocolModel.State).Value(ProtocolState.NotApproved))
+                    )
+                    .MinimumShouldMatch(1)
+                )
             )));
         }
 
@@ -54,7 +80,59 @@ public class
             ));
         }
 
-        var hasQuery = !string.IsNullOrWhiteSpace(request.SearchQuery);
+        if (readChild.Any())
+        {
+            // Protocols of others in subgroups, no drafts
+            shouldClauses.Add(s => s.Bool(b => b
+                .Must(m => m.Terms(t => t.Field(f => f.groupID).Terms(readChild)))
+                .MustNot(
+                    mn => mn.Term(t => t.Field(f => f.userID).Value(userIdStr)),
+                    mn => mn.Term(t => t.Field(f => f.ProtocolModel.markAsDraft).Value(true))
+                )
+            ));
+        }
+
+        var searchQuery = request.SearchQuery?.Trim() ?? string.Empty;
+        var hasQuery = searchQuery.Length > 0;
+
+        // Wildcard and fuzzy queries don't change the search text, but the index only has single words in lower case.
+        // So the text is split and changed to lower case here.
+        var searchWords = searchQuery
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            .Select(w => w.ToLowerInvariant())
+            .ToArray();
+
+        var filterClauses = new List<Func<QueryContainerDescriptor<ProtocolOwner>, QueryContainer>>();
+        if (request.State.HasValue)
+        {
+            var st = request.State.Value;
+            filterClauses.Add(f => f.Term(t => t.Field(p => p.ProtocolModel.State).Value(st)));
+        }
+
+        if (request.DateFrom.HasValue || request.DateTo.HasValue)
+        {
+            var (from, toExclusive) = LocalDateTimeParser.ToDayRange(request.DateFrom, request.DateTo);
+            filterClauses.Add(f => f.DateRange(r =>
+            {
+                r.Field(p => p.ProtocolModel.date);
+                if (from.HasValue) r.GreaterThanOrEquals(from.Value);
+                if (toExclusive.HasValue) r.LessThan(toExclusive.Value);
+                return r;
+            }));
+        }
+
+        // Group and template only narrow the allowed protocols, so a group without access returns nothing.
+        if (request.GroupId.HasValue)
+        {
+            var gid = request.GroupId.Value.ToString();
+            filterClauses.Add(f => f.Term(t => t.Field(p => p.groupID).Value(gid)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.TemplateId))
+        {
+            var tid = request.TemplateId;
+            filterClauses.Add(f => f.Term(t => t.Field(p => p.ProtocolModel.Id).Value(tid)));
+        }
 
         var response = await _osClient.SearchAsync<ProtocolOwner>(s => s
             .Index("protocols")
@@ -63,22 +141,52 @@ public class
             .Sort(ss => ss.Descending(f => f.ProtocolModel.date)
                           .Ascending(new Field("_id")))
             .Query(q => q.Bool(b => b
+                .Filter(filterClauses.ToArray())
                 .Should(shouldClauses.ToArray())
                 .MinimumShouldMatch(1)
                 .Must(m => hasQuery
-                    ? m.Nested(n => n
-                        .Path(p => p.ProtocolModel.Schema.SelectMany(s => s.Elements))
-                        .Query(nq => nq.Bool(bq => bq.Should(
-                            bs => bs.Wildcard(w => w
-                                .Field(p => p.ProtocolModel.Schema.SelectMany(s => s.Elements).SelectMany(e => e.Value))
-                                .Value($"*{request.SearchQuery}*")
+                    ? m.Bool(mb => mb
+                        .Should(
+                            // Finds whole words in all fields, also with typos.
+                            s1 => s1.Nested(n => n
+                                .Path(p => p.ProtocolModel.Schema.SelectMany(s => s.Elements))
+                                .Query(nq => nq.Match(mm => mm
+                                    .Field(p => p.ProtocolModel.Schema.SelectMany(s => s.Elements).SelectMany(e => e.Value))
+                                    .Query(searchQuery)
+                                    .Fuzziness(Fuzziness.Auto)
+                                    .Operator(Operator.Or)
+                                ))
                             ),
-                            bs => bs.Fuzzy(fz => fz
-                                .Field(p => p.ProtocolModel.Schema.SelectMany(s => s.Elements).SelectMany(e => e.Value))
-                                .Value(request.SearchQuery)
+                            // Also finds parts of a word, for example "roto" in "Protokoll".
+                            s2 => s2.Nested(n => n
+                                .Path(p => p.ProtocolModel.Schema.SelectMany(s => s.Elements))
+                                .Query(nq => nq.Bool(bq => bq
+                                    .Should(searchWords
+                                        .Select(word => (Func<QueryContainerDescriptor<ProtocolOwner>, QueryContainer>)(
+                                            w => w.Wildcard(wc => wc
+                                                .Field(p => p.ProtocolModel.Schema.SelectMany(s => s.Elements).SelectMany(e => e.Value))
+                                                .Value($"*{word}*")
+                                            )
+                                        ))
+                                        .ToArray())
+                                    .MinimumShouldMatch(1)
+                                ))
+                            ),
+                            // The name of the template is not part of the fields.
+                            s3 => s3.Match(mm => mm
+                                .Field(p => p.ProtocolModel.templateName)
+                                .Query(searchQuery)
                                 .Fuzziness(Fuzziness.Auto)
+                                .Operator(Operator.Or)
+                            ),
+                            s4 => s4.Match(mm => mm
+                                .Field(p => p.ProtocolModel.NameFieldOfProtocol)
+                                .Query(searchQuery)
+                                .Fuzziness(Fuzziness.Auto)
+                                .Operator(Operator.Or)
                             )
-                        )))
+                        )
+                        .MinimumShouldMatch(1)
                     )
                     : m.MatchAll()
                 )
@@ -87,13 +195,13 @@ public class
 
         if (!response.IsValid)
         {
-            _logger.LogError(response.ServerError.ToString());
+            _logger.LogError("Protocol search failed: {Error}", response.ServerError.Error?.Type);
             return null;
         }
 
         if (response.Documents.Count == 0)
         {
-            return [];
+            return new List<ProtocolOwner>();
         }
 
         var protocolOwners = response.Hits.Select(x =>

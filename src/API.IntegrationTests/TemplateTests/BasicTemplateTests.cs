@@ -1,10 +1,16 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Net.Http.Json;
 using System.Reactive.Linq;
 using System.Text;
 using System.Text.Json;
+using System.Threading.Tasks;
 using HVO.Domain;
 using Minio;
 using Minio.DataModel.Args;
+using Xunit;
 using Xunit.Abstractions;
 using Action = HVO.Domain.Action;
 
@@ -54,7 +60,6 @@ public class BasicTemplateTests
                 return desElement is not null && desElement.StartsWith(x);
             }
         }).ToArray();
-        //Debug.Assert(groupIds != null, nameof(groupIds) + " != null");
         var inputModel =
             new TemplateModel
             {
@@ -85,13 +90,13 @@ public class BasicTemplateTests
         response.EnsureSuccessStatusCode();
         var id = await response.Content.ReadAsStringAsync();
 
-        // TODO: fix issue with auth headers being unavailable each request
+        // TODO: the auth headers are missing after the first request
         var client2 = _fixture.AuthenticatedClient;
         var expectedResponse = await client2.GetAsync($"/v1.0/template/{id}")!;
         var content = await expectedResponse.Content.ReadAsStringAsync();
         expectedResponse.EnsureSuccessStatusCode();
         Assert.NotNull(content);
-        // id is lowercase unfortunately
+        // The id has to be lowercase.
         var actualOutput = JsonSerializer.Deserialize<TemplateOwner[]>(content,
             new JsonSerializerOptions() { PropertyNameCaseInsensitive = true });
         Assert.NotNull(actualOutput);
@@ -109,7 +114,8 @@ public class BasicTemplateTests
         var client3 = _fixture.AuthenticatedClient;
         var putRes = await client3?.PutAsJsonAsync($"/v1.0/template/{id}", inputModel)!;
         var tcs = new TaskCompletionSource<string>();
-        var minioObject = await _minioClient.GetObjectAsync(new GetObjectArgs().WithObject(id)
+        // Every version has its own key: "{id}/v0" after the post and "{id}/v1" after the put.
+        var minioObject = await _minioClient.GetObjectAsync(new GetObjectArgs().WithObject($"{id}/v1")
             .WithBucket(BucketName).WithCallbackStream(stream =>
             {
                 using var reader = new StreamReader(stream, Encoding.UTF8);
@@ -120,6 +126,7 @@ public class BasicTemplateTests
         Assert.Equivalent(inputModel, retrievedModel?.templateModel);
         Assert.Equal(JsonSerializer.Serialize(inputModel), JsonSerializer.Serialize(retrievedModel?.templateModel));
         Assert.NotStrictEqual(inputModel, retrievedModel?.templateModel);
+        // The prefix matches the keys of both versions.
         var a = _minioClient.ListObjectsEnumAsync(new ListObjectsArgs().WithRecursive(true).WithBucket(BucketName)
             .WithPrefix(id).WithVersions(true));
         var count = 0;

@@ -6,6 +6,8 @@ public class ProtocolModel
 {
     [JsonPropertyName("id")] public string Id { get; set; }
     [JsonPropertyName("version")] public int version { get; set; }
+    // Id from the app, used for a new protocol. Sending it twice does not create a duplicate. Ignored by PUT.
+    [JsonPropertyName("clientProtocolId")] public string? ClientProtocolId { get; set; }
     [JsonPropertyName("templateName")] public string? templateName { get; set; }
     [JsonPropertyName("NameFieldOfProtocol")] public List<string>? NameFieldOfProtocol { get; set; }
     [JsonPropertyName("groupIds")] public ICollection<string>? groupIds { get; set; } = new List<string>();

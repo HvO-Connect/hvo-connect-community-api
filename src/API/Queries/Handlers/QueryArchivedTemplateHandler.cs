@@ -40,10 +40,8 @@ public class QueryArchivedTemplateHandler : IRequestHandler<QueryArchivedTemplat
             getObjectArgs.WithVersionId(request.VersionId);
         }
 
-        // retrieve template based on versionId
         var objectStats = await _minioClient.GetObjectAsync(getObjectArgs, cancellationToken);
 
-        // Deserialize Object data into proper data type
         var templateContent = await tempTaskCompletionSource.Task;
         try
         {
@@ -51,8 +49,7 @@ public class QueryArchivedTemplateHandler : IRequestHandler<QueryArchivedTemplat
         }
         catch (JsonException exception)
         {
-            _logger.LogDebug("Document {RequestId} with version {RequestVersionId} from Minio is not valid JSON", request.Id, request.VersionId);
-            _logger.LogError(exception.Message);
+            _logger.LogError(exception, "Document {RequestId} with version {RequestVersionId} from MinIO is not valid JSON", request.Id, request.VersionId);
         }
 
         _logger.LogDebug("Serialization attempt: Document {RequestId} with version {RequestVersionId} from Minio", request.Id, request.VersionId);

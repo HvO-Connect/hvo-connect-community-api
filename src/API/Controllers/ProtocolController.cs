@@ -1,9 +1,15 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using API.Data;
+using API.Filters;
 using API.Queries;
 using API.Validator;
+using API.Services;
+using API.Services.Sharing;
+using API.Services.Branding;
 using Asp.Versioning;
 using HVO.Domain;
+using HVO.Fields;
 using HVO.Domain.Data;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -12,7 +18,9 @@ using Microsoft.EntityFrameworkCore;
 using Minio;
 using Minio.DataModel.Args;
 using OpenSearch.Client;
+using API.Models;
 using OpenSearch.Net;
+using IEntity = API.Data.IEntity;
 using QuestPDF.Fluent;
 
 namespace API.Controllers;
@@ -20,43 +28,73 @@ namespace API.Controllers;
 [ApiController]
 [ApiVersion(1.0)]
 [Route("v{version:apiVersion}/protocol")]
-public class ProtocolController : ControllerBase
+[EncryptedRequest(Required = true)]
+public partial class ProtocolController : ControllerBase
 {
     private readonly ILogger<ProtocolController> _logger;
     private readonly IOpenSearchClient _osClient;
     private readonly ApplicationDbContext _dbContext;
     private readonly IMinioClient _minioClient;
     private readonly IMediator _mediator;
-    private const string BucketName = "templates";
+    private readonly NotificationService? _notificationService;
+    private readonly ProtocolShareService? _shareService;
+    private readonly string BucketName;
 
     public ProtocolController(ILogger<ProtocolController> logger, IOpenSearchClient osClient,
-        ApplicationDbContext applicationDbContext, IMinioClient minioClient, IMediator mediator)
+        ApplicationDbContext applicationDbContext, IMinioClient minioClient, IMediator mediator,
+        IConfiguration? configuration = null, NotificationService? notificationService = null,
+        ProtocolShareService? shareService = null)
     {
-        _logger = logger;
-        _osClient = osClient;
-        _dbContext = applicationDbContext;
-        _minioClient = minioClient;
-        _mediator = mediator;
-        EnsureVersionedBucketExists()
-            .GetAwaiter()
-            .GetResult();
-    }
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _osClient = osClient ?? throw new ArgumentNullException(nameof(osClient));
+        _dbContext = applicationDbContext ?? throw new ArgumentNullException(nameof(applicationDbContext));
+        _minioClient = minioClient ?? throw new ArgumentNullException(nameof(minioClient));
+        _mediator = mediator ?? throw new ArgumentNullException(nameof(mediator));
+        _notificationService = notificationService;
+        _shareService = shareService;
+        // Some storage providers only offer one bucket with a fixed name.
+        BucketName = configuration?["TemplatesBucketName"] ?? "templates";
 
-    private async Task EnsureVersionedBucketExists()
-    {
-        var exists = await _minioClient.BucketExistsAsync(
-            new BucketExistsArgs() { IsBucketCreationRequest = false }.WithBucket(BucketName));
-
-        if (!exists)
+        // An error here must not stop the controller.
+        try
         {
-            var makeBucketArgs = new MakeBucketArgs().WithBucket(BucketName);
-            await _minioClient.MakeBucketAsync(makeBucketArgs, HttpContext.RequestAborted);
-            var setVersioningArgs = new SetVersioningArgs().WithBucket(BucketName)
-                .WithVersioningEnabled();
-            await _minioClient.SetVersioningAsync(setVersioningArgs, HttpContext.RequestAborted);
+            EnsureVersionedBucketExists()
+                .GetAwaiter()
+                .GetResult();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "EnsureVersionedBucketExists failed during controller initialization: {Message}", ex.Message);
+            // Not thrown again, so that requests still work during the start.
         }
     }
-    // POST: v1/protocol for a new protocol from the user Out of OpenSearch
+
+    // The groups that decide which protocols the user may see.
+    private (HashSet<Guid> MemberGroups, HashSet<Guid> ReadProtocols, HashSet<Guid> ReadGroupProtocols, HashSet<Guid> ReadChildGroupProtocols) GetProtocolAccessGroups(UserEntity user)
+        => GroupAccessHelper.GetProtocolAccessGroups(user, _dbContext);
+
+    private async Task EnsureVersionedBucketExists(CancellationToken ct = default)
+    {
+        bool found;
+        try
+        {
+            found = await _minioClient.BucketExistsAsync(new BucketExistsArgs().WithBucket(BucketName), ct).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "BucketExistsAsync check failed for bucket {Bucket}. Proceeding to attempt create.", BucketName);
+            found = false;
+        }
+
+        if (!found)
+        {
+            var makeBucketArgs = new MakeBucketArgs().WithBucket(BucketName);
+            await _minioClient.MakeBucketAsync(makeBucketArgs, ct).ConfigureAwait(false);
+            var setVersioningArgs = new SetVersioningArgs().WithBucket(BucketName)
+                .WithVersioningEnabled();
+            await _minioClient.SetVersioningAsync(setVersioningArgs, ct).ConfigureAwait(false);
+        }
+    }
 
     [HttpPost, Route(""), Authorize]
     public async Task<ActionResult<string>> Post([FromBody] ProtocolModel postProtocolModel)
@@ -83,17 +121,70 @@ public class ProtocolController : ControllerBase
         var foundUser = getLoggedInUserResult.Value;
         var userGroups = foundUser.GroupRoles.Select(x => x.Group.Id.ToString()).ToArray();
 
+        var requestedGroupIds = (postProtocolModel.groupIds ?? new List<String>())
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        if (requestedGroupIds.Count == 0)
+            return BadRequest("Target groups required");
+
+        var requestedChildGuids = new List<Guid>(requestedGroupIds.Count);
+        foreach (var gid in requestedGroupIds)
+        {
+            if (!Guid.TryParse(gid, out var g))
+                return BadRequest($"Invalid groupId: {gid}");
+            requestedChildGuids.Add(g);
+        }
+
         var templateOwners = await GetTemplateFromOs(userGroups, postProtocolModel.Id, postProtocolModel.version,
             HttpContext.RequestAborted);
+        HashSet<string> directAllowed = templateOwners != null
+            ? new HashSet<string>(templateOwners.groupID ?? Enumerable.Empty<string>(), StringComparer.Ordinal)
+            : new HashSet<string>(StringComparer.Ordinal);
+        var allRequestedDirectAllowed = templateOwners != null && requestedGroupIds.All(directAllowed.Contains);
+
+        Dictionary<Guid, HashSet<string>> viewMap = null; // Only needed if a group is not allowed directly.
+
+        if (templateOwners is null || !allRequestedDirectAllowed) // A group can also get the template from its parent group.
+        {
+            viewMap = await BuildChildViewAllowMapAsync(requestedChildGuids, HttpContext.RequestAborted);
+
+            var allAllowedViaView = requestedChildGuids.All(cid =>
+                viewMap.TryGetValue(cid, out var set) && set.Contains(postProtocolModel.Id));
+
+            if (templateOwners is null && !allAllowedViaView)
+            {
+                _logger.LogInformation("No template found for the user (no direct or view delegation)");
+                return BadRequest("No template found for the user");
+            }
+
+            if (!allRequestedDirectAllowed && allAllowedViaView)
+            {
+                // A template of a parent group is loaded by its id.
+                templateOwners ??= await GetTemplateFromOsViaId(
+                    postProtocolModel.Id, postProtocolModel.version, HttpContext.RequestAborted);
+
+                if (templateOwners is null)
+                {
+                    _logger.LogInformation("Template not found by id/version");
+                    return BadRequest("Template not found");
+                }
+
+                directAllowed = new HashSet<string>(templateOwners.groupID ?? Enumerable.Empty<string>(), StringComparer.Ordinal);
+            }
+        }
+
         if (templateOwners is null)
         {
-            _logger.LogInformation("No template found for the user");
+            _logger.LogInformation("No template found for the user (not via delegation or ownership via group)");
             return BadRequest("No template found for the user");
         }
 
         if (!templateOwners.templateModel.ApprovalProcess && postProtocolModel.markAsDraft == false)
         {
             postProtocolModel.State = ProtocolState.Approved;
+        } else if (templateOwners.templateModel.ApprovalProcess && postProtocolModel.markAsDraft == false)
+        {
+            postProtocolModel.State = ProtocolState.InApproval;
         }
 
         if (!ValidateAndSortProtocol.ValidateAndSortProtocolModel(postProtocolModel, templateOwners.templateModel))
@@ -102,33 +193,42 @@ public class ProtocolController : ControllerBase
             return BadRequest();
         }
 
-        // Check if the user is authorized to post the protocol
-        ICollection<string> groupIds = postProtocolModel.groupIds ?? new List<string>();
-        if(postProtocolModel.groupIds is { Count: > 0 })
+        for (int i = 0; i < requestedGroupIds.Count; i++)
         {
-            if (!postProtocolModel.groupIds.All(x => templateOwners.groupID.Contains(x, StringComparer.Ordinal)))
+            var groupId = requestedGroupIds[i];
+            var isDirect = directAllowed.Contains(groupId);
+            var isViaView = false;
+
+            if (!isDirect)
             {
-                _logger.LogInformation("User is not authorized to post protocol");
-                return Unauthorized("User is not authorized to post protocol");
+                var cid = requestedChildGuids[i];
+                isViaView = viewMap != null
+                            && viewMap.TryGetValue(cid, out var set)
+                            && set.Contains(postProtocolModel.Id);
             }
-            groupIds = postProtocolModel.groupIds;
-        }
-        else
-        {
-            groupIds = templateOwners.groupID;
+
+            if (!(isDirect || isViaView))
+            {
+                _logger.LogInformation("Template not allowed for target group {GroupId}", groupId);
+                return Unauthorized("Template not allowed for target group");
+            }
         }
 
-        // Update the protocolModel with the new values
+        var vehicleCheck = await ValidateVehicleTripReferencesAsync(postProtocolModel, templateOwners.templateModel, requestedGroupIds, HttpContext.RequestAborted);
+        if (vehicleCheck != null) return vehicleCheck;
+
         postProtocolModel = ValidateAndSortProtocol.SortProtocolModel(postProtocolModel, templateOwners.templateModel);
+        RemoveHistory(postProtocolModel);
+        var groupIds = requestedGroupIds;
 
         var entity = await _dbContext.UserEntities.Cast<IEntity>()
-            .Include(userEntity => userEntity.GroupRoles).ThenInclude(x=> x.Group)
+            .Include(userEntity => userEntity.GroupRoles).ThenInclude(x => x.Group)
             .FirstOrDefaultAsync(user => user.Id == foundUser.Id, cancellationToken: HttpContext.RequestAborted);
 
         if (entity is null)
         {
             entity = await _dbContext.GroupEntities.Cast<IEntity>()
-                .Include(groupEntity => groupEntity.GroupRoles).ThenInclude(x=> x.Group)
+                .Include(groupEntity => groupEntity.GroupRoles).ThenInclude(x => x.Group)
                 .FirstOrDefaultAsync(user => user.Id == foundUser.Id, cancellationToken: HttpContext.RequestAborted);
         }
 
@@ -144,47 +244,92 @@ public class ProtocolController : ControllerBase
             requiredGroupPermissions: new[] { PermissionIdentifiers.WriteProtocols }
         );
 
-        if (!requiredGroupIds.All(gid => authorizedGroupIds.Contains(gid)))
+        if (!requiredGroupIds.All(authorizedGroupIds.Contains))
         {
             return Forbid();
         }
 
         var protocolOwner = new ProtocolOwner
         {
-            ProtocolModel = postProtocolModel, groupID = groupIds, userID = foundUser.Id.ToString(),
+            ProtocolModel = postProtocolModel,
+            groupID = groupIds,
+            userID = foundUser.Id.ToString(),
         };
 
-        var response =
-            await _osClient.IndexAsync(protocolOwner, i => i.Index("protocols"),
+        // The app sends its own id for a new protocol, which becomes the id of the document.
+        // Sending the same protocol twice then leads to a conflict instead of a duplicate.
+        var useClientId = Guid.TryParse(postProtocolModel.ClientProtocolId, out var parsedClientId);
+        var clientId = useClientId ? parsedClientId.ToString() : null;
+
+        var response = useClientId
+            ? await _osClient.IndexAsync(protocolOwner,
+                i => i.Index("protocols").Id(clientId).OpType(OpType.Create),
+                HttpContext.RequestAborted)
+            : await _osClient.IndexAsync(protocolOwner, i => i.Index("protocols"),
                 HttpContext.RequestAborted);
 
+        if (!response.IsValid && useClientId && response.ApiCall?.HttpStatusCode == 409)
+        {
+            // Sent twice: return the existing protocol if it belongs to the same user.
+            var existing = await _osClient.GetAsync<ProtocolOwner>(clientId,
+                g => g.Index("protocols"), HttpContext.RequestAborted);
+
+            if (existing.IsValid && existing.Found &&
+                string.Equals(existing.Source.userID, foundUser.Id.ToString(), StringComparison.Ordinal))
+            {
+                _logger.LogInformation("Repeated POST for clientProtocolId {ClientId}, the existing document is returned.", clientId);
+                return Ok(clientId);
+            }
+
+            _logger.LogWarning("clientProtocolId {ClientId} is already used by a document of another user.", clientId);
+            return Conflict("A protocol with this id already exists.");
+        }
+
         if (response.IsValid)
-{
-    // If protocol ends up Approved right away (no approval process & not draft), create signed PDF
-    if (postProtocolModel.State == ProtocolState.Approved)
-    {
-        try
         {
-            await CreateAndStoreSignedPdf(response.Id, protocolOwner, foundUser);
+            protocolOwner.Id = response.Id;
+
+            // Approved right away, because the group has no approval process.
+            if (postProtocolModel.State == ProtocolState.Approved)
+            {
+                try
+                {
+                    try
+                    {
+                        await WriteOdometerEndValuesAsync(protocolOwner, templateOwners);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "Failed to write odometer end values after POST for {Id}", response.Id);
+                    }
+                    try
+                    {
+                        await WriteVehicleTripEntriesAsync(protocolOwner, templateOwners);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "Failed to write vehicle trip entries after POST for {Id}", response.Id);
+                    }
+                    await CreateAndStoreSignedPdf(response.Id, protocolOwner, foundUser, templateOwners);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Error creating/storing signed PDF for {Id}", response.Id);
+                    // The PDF can also be created later.
+                }
+            }
+            return Ok(response.Id);
         }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error creating/storing signed PDF for {Id}", response.Id);
-            // do not fail the request; PDF can be generated later
-        }
-    }
-    return Ok(response.Id);
-}
 
         _logger.LogError("Protocol couldn't be saved");
-        return BadRequest(response.ServerError);
+        _logger.LogError("OpenSearch request failed: {ErrorType}", response.ServerError?.Error?.Type);
+        return BadRequest();
     }
 
-    // PUT: v1/protocol for an existing protocol from the user Out of OpenSearch
     [HttpPut, Authorize, Route("{id}")]
     public async Task<IActionResult> Put(string id, [FromBody] ProtocolModel putProtocolModel)
     {
-        _logger.LogDebug("Schema initial: {Serialize}", JsonSerializer.Serialize(putProtocolModel.Schema));
+        LogSensitiveSchema("initial", putProtocolModel.Schema);
 
         var getLoggedInUserResult = await this.HttpContext.GetLoggedInUserAsync(_dbContext);
 
@@ -204,11 +349,49 @@ public class ProtocolController : ControllerBase
         var userGroups = foundUser.GroupRoles.Select(x => x.Group.Id.ToString())
             .ToArray();
 
+        var protocolOwner = await SearchProtocolOwner(id, foundUser.Id.ToString());
+        if (protocolOwner == null || !protocolOwner.IsValid) return BadRequest();
+        if (protocolOwner.Documents.Count != 1) return NotFound();
+
+        var existingOwner = protocolOwner.Hits.First().Source;
+        var existingGroupIds = existingOwner.groupID?
+            .Distinct(StringComparer.Ordinal)
+            .ToList() ?? new List<string>();
+
+        if (putProtocolModel.groupIds is { Count: > 0 })
+        {
+            var payloadGroupIds = putProtocolModel.groupIds.Distinct(StringComparer.Ordinal).ToList();
+            var same = payloadGroupIds.Count == existingGroupIds.Count
+                    && payloadGroupIds.All(g => existingGroupIds.Contains(g, StringComparer.Ordinal));
+            if (!same)
+                return BadRequest("Changing target groups on update is not allowed.");
+        }
+
+        putProtocolModel.groupIds = existingGroupIds;
+        var groupIds = existingGroupIds;
+
         var templateOwner = await GetTemplateFromOs(userGroups, putProtocolModel.Id, putProtocolModel.version);
+
         if (templateOwner is null)
         {
-            _logger.LogInformation("No template found for the user");
-            return BadRequest();
+            var childGuids = groupIds
+                .Select(gid => Guid.TryParse(gid, out var parsed) ? parsed : Guid.Empty)
+                .Where(g => g != Guid.Empty)
+                .ToArray();
+
+            var viewMap = await BuildChildViewAllowMapAsync(childGuids, HttpContext.RequestAborted);
+
+            var allAllowedViaView = childGuids.All(cid => viewMap.TryGetValue(cid, out var set)
+                && set.Contains(putProtocolModel.Id));
+
+            if (!allAllowedViaView)
+                return Forbid("Template is not visible for all protocol groups (AllowedToView).");
+
+            templateOwner = await GetTemplateFromOsViaId(
+                putProtocolModel.Id, putProtocolModel.version, HttpContext.RequestAborted);
+
+            if (templateOwner is null)
+                return BadRequest("Template not found.");
         }
 
         if (!ValidateAndSortProtocol.ValidateAndSortProtocolModel(putProtocolModel, templateOwner.templateModel))
@@ -217,28 +400,14 @@ public class ProtocolController : ControllerBase
             return BadRequest();
         }
 
-        _logger.LogDebug($"Schema Post-Validate: {JsonSerializer.Serialize(putProtocolModel.Schema)}");
+        var vehicleCheck = await ValidateVehicleTripReferencesAsync(putProtocolModel, templateOwner.templateModel, groupIds, HttpContext.RequestAborted);
+        if (vehicleCheck != null) return vehicleCheck;
 
-        // Check if the user is authorized to post the protocol
-        ICollection<string> groupIds = putProtocolModel.groupIds ?? new List<string>();
-        if (putProtocolModel.groupIds is { Count: > 0 })
-        {
-            if (!putProtocolModel.groupIds.All(x => templateOwner.groupID.Contains(x, StringComparer.Ordinal)))
-            {
-                _logger.LogInformation("User is not authorized to post protocol");
-                return Unauthorized("User is not authorized to post protocol");
-            }
+        LogSensitiveSchema("validated", putProtocolModel.Schema);
 
-            groupIds = putProtocolModel.groupIds;
-        }
-        else
-        {
-            groupIds = templateOwner.groupID;
-        }
-
-        // Update the protocolModel with the new values
         putProtocolModel = ValidateAndSortProtocol.SortProtocolModel(putProtocolModel, templateOwner.templateModel);
-        _logger.LogDebug($"Schema Post-Sort: {JsonSerializer.Serialize(putProtocolModel.Schema)}");
+        RemoveHistory(putProtocolModel);
+        LogSensitiveSchema("sorted", putProtocolModel.Schema);
 
         var response = await SearchProtocolOwner(id, foundUser.Id.ToString());
         if (response == null || !response.IsValid)
@@ -251,63 +420,45 @@ public class ProtocolController : ControllerBase
             return NotFound();
         }
 
-    var existingProtocol = response.Hits.First().Source;
-    var protocol = response.Hits.First().Source;
-    var protocolGroupIds = protocol.groupID.Select(Guid.Parse).ToHashSet();
-    var isOwner = protocol.userID == foundUser.Id.ToString();
+        var existingProtocol = response.Hits.First().Source;
+        var protocol = response.Hits.First().Source;
+        var protocolGroupIds = protocol.groupID.Select(Guid.Parse).ToHashSet();
+        var isOwner = string.Equals(protocol.userID, foundUser.Id.ToString(), StringComparison.Ordinal);
 
-    // Preserve existing history always; add a new history entry only when not saving as draft
-    if (putProtocolModel.markAsDraft != true)
-    {
-        // Not a draft => record a new history entry for changed elements
-        putProtocolModel = CreateHistoryForChangedElements(existingProtocol.ProtocolModel, putProtocolModel, foundUser, addNewEntry: true);
-    }
-    // Not a draft => record a new history entry for changed elements
-    else if(existingProtocol.ProtocolModel.markAsDraft == false && putProtocolModel.markAsDraft == true)
-    {
-        putProtocolModel = CreateHistoryForChangedElements(existingProtocol.ProtocolModel, putProtocolModel, foundUser, addNewEntry: true);
-    }
-    else
-    {
-        // Draft => keep existing history but do not add a new history entry
-        putProtocolModel = CreateHistoryForChangedElements(existingProtocol.ProtocolModel, putProtocolModel, foundUser, addNewEntry: false);
-    }
+        var authorizedGroupIds = GroupAccessHelper.GetAuthorizedGroupIds(
+            foundUser,
+            standardPermissions: new[] { PermissionIdentifiers.WriteProtocols },
+            requiredGroupPermissions: isOwner ? null : new[] { PermissionIdentifiers.WriteGroupProtocols },
+            observeParentsAndAdd: !isOwner,
+            copyPermissionToChilds: !isOwner ? new[] { PermissionIdentifiers.WriteGroupProtocols } : null
+        ).ToHashSet();
 
-        if (isOwner)
+        if (!protocolGroupIds.All(authorizedGroupIds.Contains))
+            return Forbid();
+
+        if (putProtocolModel.markAsDraft != true)
         {
-            var authorizedGroupIds = GroupAccessHelper.GetAuthorizedGroupIds(
-                foundUser,
-                standardPermissions: new[] { PermissionIdentifiers.WriteProtocols }
-            );
-
-            if (!protocolGroupIds.All(gid => authorizedGroupIds.Contains(gid)))
-            {
-                return Forbid();
-            }
+            putProtocolModel = CreateHistoryForChangedElements(existingProtocol.ProtocolModel, putProtocolModel, foundUser, addNewEntry: true);
+        }
+        else if (existingProtocol.ProtocolModel.markAsDraft == false && putProtocolModel.markAsDraft == true)
+        {
+            putProtocolModel = CreateHistoryForChangedElements(existingProtocol.ProtocolModel, putProtocolModel, foundUser, addNewEntry: true);
         }
         else
         {
-            var authorizedGroupIds = GroupAccessHelper.GetAuthorizedGroupIds(
-                foundUser,
-                standardPermissions: new[] { PermissionIdentifiers.WriteProtocols },
-                requiredGroupPermissions: new[] { PermissionIdentifiers.WriteGroupProtocols }
-            );
-
-            if (!protocolGroupIds.All(gid => authorizedGroupIds.Contains(gid)))
-            {
-                return Forbid();
-            }
+            putProtocolModel = CreateHistoryForChangedElements(existingProtocol.ProtocolModel, putProtocolModel, foundUser, addNewEntry: false);
         }
 
-        // Set ApprovalState to approved if the protocol is not in approval process else set the state to the current state
-        if (!templateOwner.templateModel.ApprovalProcess && putProtocolModel.markAsDraft == false)
+        // The server sets the state, so a client can't approve its own protocol.
+        if (putProtocolModel.markAsDraft != false)
+        {
+            putProtocolModel.State = ProtocolState.NotApproved;
+        } else if (templateOwner.templateModel.ApprovalProcess)
+        {
+            putProtocolModel.State = ProtocolState.InApproval;
+        } else
         {
             putProtocolModel.State = ProtocolState.Approved;
-        }
-        else
-        {
-            putProtocolModel.State = response.Hits.First()
-                .Source.ProtocolModel.State;
         }
 
         var putProtocolOwner = new ProtocolOwner
@@ -319,7 +470,7 @@ public class ProtocolController : ControllerBase
             Id = response.Hits.First()
                 .Id
         };
-        _logger.LogDebug($"Schema final: {JsonSerializer.Serialize(putProtocolOwner.ProtocolModel.Schema)}");
+        LogSensitiveSchema("final", putProtocolOwner.ProtocolModel.Schema);
 
         var updateResponse = await _osClient.UpdateAsync<ProtocolOwner>(response.Hits.First()
                 .Id,
@@ -333,7 +484,10 @@ public class ProtocolController : ControllerBase
             return BadRequest();
         }
 
-        // If now Approved, generate/store signed PDF
+        // A share contains the PDF of that time, so every change ends the shares.
+        await RevokeSharesForProtocolAsync(putProtocolOwner.Id, foundUser.Id);
+
+        // An approved protocol needs a signed PDF.
         if (putProtocolModel.State != ProtocolState.Approved)
         {
             return Ok();
@@ -341,23 +495,42 @@ public class ProtocolController : ControllerBase
 
         try
         {
-            // build a minimal ProtocolOwner for signing context
-            await CreateAndStoreSignedPdf(putProtocolOwner.Id, putProtocolOwner, foundUser);
+            try
+            {
+                await WriteOdometerEndValuesAsync(putProtocolOwner, templateOwner);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to write odometer end values after PUT for {Id}", putProtocolOwner.Id);
+            }
+            try
+            {
+                await WriteVehicleTripEntriesAsync(putProtocolOwner, templateOwner);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to write vehicle trip entries after PUT for {Id}", putProtocolOwner.Id);
+            }
+            await CreateAndStoreSignedPdf(putProtocolOwner.Id, putProtocolOwner, foundUser, templateOwner);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error creating/storing signed PDF (PUT) for {Id}", response.Hits.First()
                 .Id);
-            // non-fatal
+            // The PDF can also be created later.
         }
 
         return Ok();
     }
 
-    // GET: v1/protocol for all protocols from the user Out of OpenSearch
     [HttpGet, Authorize, Route(""), ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<ActionResult<ICollection<ProtocolOwner>>> Get(
-        [FromQuery] int page = 0)
+        [FromQuery] int page = 0,
+        [FromQuery] DateTime? dateFrom = null,
+        [FromQuery] DateTime? dateTo = null,
+        [FromQuery] ProtocolState? state = null,
+        [FromQuery] Guid? groupId = null,
+        [FromQuery] string? templateId = null)
     {
 
         var getLoggedInUserResult = await this.HttpContext.GetLoggedInUserAsync(_dbContext);
@@ -375,19 +548,9 @@ public class ProtocolController : ControllerBase
         }
 
         var foundUser = getLoggedInUserResult.Value;
+        var (memberGroups, readProtocols, readGroupProtocols, readChildGroupProtocols) = GetProtocolAccessGroups(foundUser);
 
-        var readProtocols = GroupAccessHelper.GetAuthorizedGroupIds(
-            foundUser,
-            standardPermissions: new[] { PermissionIdentifiers.ReadProtocols }
-        ).Select(id => id.ToString()).ToHashSet();
-
-        var readGroupProtocols = GroupAccessHelper.GetAuthorizedGroupIds(
-            foundUser,
-            standardPermissions: new[] { PermissionIdentifiers.ReadProtocols },
-            requiredGroupPermissions: new[] { PermissionIdentifiers.ReadGroupProtocols }
-        ).Select(id => id.ToString()).ToHashSet();
-
-        if (!readProtocols.Any() && !readGroupProtocols.Any())
+        if (!readProtocols.Any() && !readGroupProtocols.Any() && !readChildGroupProtocols.Any() && !memberGroups.Any())
             return Forbid();
 
         var userIdStr = foundUser.Id.ToString();
@@ -396,20 +559,36 @@ public class ProtocolController : ControllerBase
 
         if (readProtocols.Any())
         {
-            // userID == current user && groupID ∈ readProtocols
-            // Drafts sind erlaubt, daher KEIN must_not auf markAsDraft
+            // Own protocols in groups with ReadProtocols, also drafts.
             shouldClauses.Add(s => s.Bool(b => b
                 .Must(
                     m => m.Term(t => t.Field(f => f.userID).Value(userIdStr)),
-                    m => m.Terms(t => t.Field(f => f.groupID).Terms(readProtocols))
+                    m => m.Terms(t => t.Field(f => f.groupID).Terms(readProtocols.Select(g => g.ToString()).ToArray()))
+                )
+            ));
+        }
+
+        // Own protocols in the other groups, only drafts and rejected ones.
+        if (memberGroups.Any())
+        {
+            shouldClauses.Add(s => s.Bool(b => b
+                .Must(
+                    m => m.Term(t => t.Field(f => f.userID).Value(userIdStr)),
+                    m => m.Terms(t => t.Field(f => f.groupID).Terms(memberGroups.Select(g => g.ToString()).ToArray())),
+                    m => m.Bool(bb => bb
+                        .Should(
+                            sh => sh.Term(t => t.Field(f => f.ProtocolModel.markAsDraft).Value(true)),
+                            sh => sh.Term(t => t.Field(f => f.ProtocolModel.State).Value(ProtocolState.NotApproved))
+                        )
+                        .MinimumShouldMatch(1)
+                    )
                 )
             ));
         }
 
         if (readGroupProtocols.Any())
         {
-            // userID != current user && groupID ∈ readGroupProtocols
-            // Drafts NICHT anzeigen -> must_not markAsDraft:true
+            // Protocols of others in groups with ReadGroupProtocols, no drafts.
             shouldClauses.Add(s => s.Bool(b => b
                 .Must(
                     m => m.Terms(t => t.Field(f => f.groupID).Terms(readGroupProtocols))
@@ -421,12 +600,59 @@ public class ProtocolController : ControllerBase
             ));
         }
 
+        if (readChildGroupProtocols.Any())
+        {
+            // Protocols of others in subgroups, no drafts.
+            shouldClauses.Add(s => s.Bool(b => b
+                .Must(
+                    m => m.Terms(t => t.Field(f => f.groupID).Terms(readChildGroupProtocols.Select(g => g.ToString()).ToArray()))
+                )
+                .MustNot(
+                    mn => mn.Term(t => t.Field(f => f.userID).Value(userIdStr)),
+                    mn => mn.Term(t => t.Field(f => f.ProtocolModel.markAsDraft).Value(true))
+                )
+            ));
+        }
+
+        // Filters of the user. They only narrow the allowed protocols, so a group without access returns nothing.
+        var filterClauses = new List<Func<QueryContainerDescriptor<ProtocolOwner>, QueryContainer>>();
+
+        if (state.HasValue)
+        {
+            var st = state.Value;
+            filterClauses.Add(f => f.Term(t => t.Field(p => p.ProtocolModel.State).Value(st)));
+        }
+
+        if (dateFrom.HasValue || dateTo.HasValue)
+        {
+            var (from, toExclusive) = LocalDateTimeParser.ToDayRange(dateFrom, dateTo);
+            filterClauses.Add(f => f.DateRange(r =>
+            {
+                r.Field(p => p.ProtocolModel.date);
+                if (from.HasValue) r.GreaterThanOrEquals(from.Value);
+                if (toExclusive.HasValue) r.LessThan(toExclusive.Value);
+                return r;
+            }));
+        }
+
+        if (groupId.HasValue)
+        {
+            var gid = groupId.Value.ToString();
+            filterClauses.Add(f => f.Term(t => t.Field(p => p.groupID).Value(gid)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(templateId))
+        {
+            filterClauses.Add(f => f.Term(t => t.Field(p => p.ProtocolModel.Id).Value(templateId)));
+        }
+
         var response = await _osClient.SearchAsync<ProtocolOwner>(d => d
                 .Index("protocols")
                 .From(page * 10)
                 .Size(10)
                 .Sort(s => s.Descending(f => f.ProtocolModel.date).Ascending(new Field("_id")))
                 .Query(q => q.Bool(b => b
+                    .Filter(filterClauses.ToArray())
                     .Should(shouldClauses.ToArray())
                     .MinimumShouldMatch(1)
                 ))
@@ -434,20 +660,22 @@ public class ProtocolController : ControllerBase
 
         if (!response.IsValid)
         {
-            return BadRequest(response.ServerError);
+            _logger.LogError("OpenSearch request failed: {ErrorType}", response.ServerError?.Error?.Type);
+            return BadRequest();
         }
 
         var protocolOwners = response.Hits
-            .Select(x => {
-             var p = x.Source;
-             p.Id = x.Id;
-             return p;
-             }).ToList();
+            .Select(x =>
+            {
+                var p = x.Source;
+                p.Id = x.Id;
+                return p;
+            }).ToList();
 
         return Ok(protocolOwners);
     }
 
-    [HttpGet, Authorize, Route("{id}")]
+    [HttpGet, Authorize, Route("{id}"), ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<ActionResult<ICollection<ProtocolOwner>>> Get([FromRoute] string id)
     {
 
@@ -490,25 +718,32 @@ public class ProtocolController : ControllerBase
 
         var isOwner = protocol.userID == foundUser.Id.ToString();
 
-        var hasReadProtocols = GroupAccessHelper.GetAuthorizedGroupIds(
-            foundUser,
-            standardPermissions: new[] { PermissionIdentifiers.ReadProtocols }
-        ).ToHashSet();
+        var (memberGroups, readProtocols, readGroupProtocols, readChildGroupProtocols) = GetProtocolAccessGroups(foundUser);
 
-        var hasReadGroupProtocols = GroupAccessHelper.GetAuthorizedGroupIds(
-            foundUser,
-            standardPermissions: new[] { PermissionIdentifiers.ReadProtocols },
-            requiredGroupPermissions: new[] { PermissionIdentifiers.ReadGroupProtocols }
-        ).ToHashSet();
-
-        var visible = isOwner
-                ? protocolGroupIds.Any(gid => hasReadProtocols.Contains(gid))
-                : protocolGroupIds.Any(gid => hasReadGroupProtocols.Contains(gid));
+        var visible = false;
+        if (isOwner)
+        {
+            if (protocolGroupIds.Any(gid => readProtocols.Contains(gid)))
+            {
+                visible = true;
+            }
+            else if (protocolGroupIds.Any(gid => memberGroups.Contains(gid)))
+            {
+                // Owners without ReadProtocols only see drafts and rejected protocols.
+                visible = protocol.ProtocolModel.markAsDraft == true ||
+                          protocol.ProtocolModel.State == ProtocolState.NotApproved;
+            }
+        }
+        else
+        {
+            // Others need the right to read the group. Drafts are removed later.
+            visible = protocolGroupIds.Any(gid => readGroupProtocols.Contains(gid) || readChildGroupProtocols.Contains(gid));
+        }
 
         if (!visible)
-            {
-                return Forbid();
-            }
+        {
+            return Forbid();
+        }
 
         if (protocol.ProtocolModel.markAsDraft == true && protocol.userID != foundUser.Id.ToString())
         {
@@ -554,16 +789,18 @@ public class ProtocolController : ControllerBase
             return BadRequest();
         }
 
-        var isOwner = doc.userID == foundUser.Id.ToString();
+        var isOwner = string.Equals(doc.userID, foundUser.Id.ToString(), StringComparison.Ordinal);
         var protocolGroupIds = doc.groupID.Select(Guid.Parse).ToList();
-            // user needs to be permitted in ALL groups which are listed in the protocol
+        // The user needs access to all groups of the protocol.
         var authorizedGroupIds = GroupAccessHelper.GetAuthorizedGroupIds(
             foundUser,
             standardPermissions: new[] { PermissionIdentifiers.WriteProtocols },
-            requiredGroupPermissions: isOwner ? null : new[] { PermissionIdentifiers.WriteGroupProtocols }
+            requiredGroupPermissions: isOwner ? null : new[] { PermissionIdentifiers.WriteGroupProtocols },
+            observeParentsAndAdd: !isOwner,
+            copyPermissionToChilds: !isOwner ? new[] { PermissionIdentifiers.WriteGroupProtocols } : null
         ).ToHashSet();
 
-        if (!protocolGroupIds.All(gid => authorizedGroupIds.Contains(gid)))
+        if (!protocolGroupIds.All(authorizedGroupIds.Contains))
         {
             return Forbid();
         }
@@ -579,90 +816,124 @@ public class ProtocolController : ControllerBase
             return BadRequest();
         }
 
+        await RevokeSharesForProtocolAsync(id, foundUser.Id);
+
         return Ok();
     }
 
-    [HttpGet, Authorize, Route("pdf/{id}")]
-public async Task<ActionResult> GetTempPDF([FromRoute] string id)
-{
-    var getLoggedInUserResult = await this.HttpContext.GetLoggedInUserAsync(_dbContext);
-
-    if (!getLoggedInUserResult.IsSuccessful)
+    [HttpGet, Authorize, Route("pdf/{id}"), ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<ActionResult> GetTempPDF([FromRoute] string id)
     {
-        return getLoggedInUserResult.Error switch
+        var getLoggedInUserResult = await this.HttpContext.GetLoggedInUserAsync(_dbContext);
+
+        if (!getLoggedInUserResult.IsSuccessful)
         {
-            ApiContextExtensions.ErrorCodes.NotFound => NotFound("User not found"),
-            ApiContextExtensions.ErrorCodes.Unauthorized => NotFound("User not authorized"),
-            ApiContextExtensions.ErrorCodes.ClaimMissing or ApiContextExtensions.ErrorCodes.InvalidClaim =>
-                Problem("Incorrect IdP-Configuration.", statusCode: 500),
-            _ => Problem("Unknown error", statusCode: 500),
-        };
-    }
-
-    var foundUser = getLoggedInUserResult.Value;
-
-    var response = await _osClient.SearchAsync<ProtocolOwner>(descriptor => descriptor
-                .Index("protocols")
-                .Query(q => q.Term(t => t.Field("_id").Value(id))),
-            HttpContext.RequestAborted);
-
-    if (!response.IsValid || response.Hits.Count == 0)
-    {
-        _logger.LogDebug("Response has had no hits");
-        return NotFound("Protocol not available.");
-    }
-
-    var protocol = response.Hits.First().Source;
-    protocol.Id = response.Hits.First().Id;
-
-    // Berechtigungsprüfung
-    var protocolGroupIds = protocol.groupID
-        .Select(gid => Guid.TryParse(gid, out var parsed) ? parsed : Guid.Empty)
-        .Where(gid => gid != Guid.Empty)
-        .ToHashSet();
-
-    var authorizedGroupIds = GroupAccessHelper.GetAuthorizedGroupIds(
-        foundUser,
-        standardPermissions: new[] { PermissionIdentifiers.ManageProtocols }
-    ).ToHashSet();
-
-    var hasAccess = protocolGroupIds.Any(gid => authorizedGroupIds.Contains(gid));
-
-    if (!hasAccess)
-    {
-        return Forbid();
-    }
-
-    // Prüfe ob signierte PDF vorhanden ist (nur wenn Status Approved)
-    if (protocol.ProtocolModel.State == ProtocolState.Approved)
-    {
-        var signedPdfBytes = await GetSignedPdfFromMinio(id);
-        if (signedPdfBytes != null)
-        {
-            return File(signedPdfBytes, "application/pdf", $"{protocol.Id}_signed.pdf");
+            return getLoggedInUserResult.Error switch
+            {
+                ApiContextExtensions.ErrorCodes.NotFound => NotFound("User not found"),
+                ApiContextExtensions.ErrorCodes.Unauthorized => NotFound("User not authorized"),
+                ApiContextExtensions.ErrorCodes.ClaimMissing or ApiContextExtensions.ErrorCodes.InvalidClaim =>
+                    Problem("Incorrect IdP-Configuration.", statusCode: 500),
+                _ => Problem("Unknown error", statusCode: 500),
+            };
         }
+
+        var foundUser = getLoggedInUserResult.Value;
+
+        var response = await _osClient.SearchAsync<ProtocolOwner>(descriptor => descriptor
+                    .Index("protocols")
+                    .Query(q => q.Term(t => t.Field("_id").Value(id))),
+                HttpContext.RequestAborted);
+
+        if (!response.IsValid || response.Hits.Count == 0)
+        {
+            _logger.LogDebug("Response has had no hits");
+            return NotFound("Protocol not available.");
+        }
+
+        var protocol = response.Hits.First().Source;
+        protocol.Id = response.Hits.First().Id;
+
+        var (hasAccess, evalAuth, protocolGroupGuids) = await CheckProtocolDownloadAccessAsync(protocol, foundUser);
+
+        if (!hasAccess)
+        {
+            return Forbid();
+        }
+
+        // Approved protocols have a signed PDF.
+        if (protocol.ProtocolModel.State == ProtocolState.Approved)
+        {
+            var signedPdfBytes = await GetSignedPdfFromMinio(id);
+            if (signedPdfBytes != null)
+            {
+                return File(signedPdfBytes, "application/pdf", $"{protocol.Id}_signed.pdf");
+            }
+            _logger.LogWarning("Signed PDF for approved protocol {Id} not found", id);
+        }
+
+        var userGroupIds = foundUser.GroupRoles.Select(x => x.Group.Id.ToString()).ToHashSet(StringComparer.Ordinal);
+
+        var templateOwner = await GetTemplateFromOs(userGroupIds.ToArray(), protocol.ProtocolModel.Id,
+            protocol.ProtocolModel.version, HttpContext.RequestAborted);
+
+        if (templateOwner == null)
+        {
+            // Allowed through the group itself or through a parent group.
+            var mayEvaluate = await evalAuth.IsAllowedForChildAsync(protocol.ProtocolModel.Id, protocolGroupGuids, HttpContext.RequestAborted)
+                            || await evalAuth.IsAllowedAsync(protocol.ProtocolModel.Id, protocolGroupGuids, HttpContext.RequestAborted);
+
+            if (!mayEvaluate)
+                return BadRequest("Template not found or not visible.");
+
+            // Then the template is loaded even if it belongs to another group.
+            templateOwner = await GetTemplateFromOsViaId(protocol.ProtocolModel.Id, protocol.ProtocolModel.version, HttpContext.RequestAborted);
+        }
+
+        if (templateOwner == null)
+        {
+            _logger.LogDebug("Template invalid");
+            return BadRequest("Template not found or invalid.");
+        }
+
+        var listOfGroupsOutOffProtokoll = protocol.groupID.Select(Guid.Parse).ToList();
+        var groupNames = await _dbContext.Groups
+            .Where(g => listOfGroupsOutOffProtokoll.Contains(g.Id))
+            .Select(g => g.Name)
+            .ToArrayAsync(HttpContext.RequestAborted);
+
+        var fullNameOfUser = protocol.userID;
+        if (Guid.TryParse(protocol.userID, out var userId))
+        {
+            var protocolUser = await _dbContext.UserEntities
+                .Where(u => u.Id == userId)
+                .Select(u => new { u.FirstName, u.LastName })
+                .FirstOrDefaultAsync(HttpContext.RequestAborted);
+
+            if (protocolUser != null)
+            {
+                var firstName = protocolUser.FirstName ?? string.Empty;
+                var lastName = protocolUser.LastName ?? string.Empty;
+                fullNameOfUser = $"{firstName} {lastName}".Trim();
+            }
+            else
+            {
+                _logger.LogDebug("User not found in database for PDF generation");
+                return BadRequest("User not found in database.");
+            }
+        }
+        else
+        {
+            _logger.LogDebug("UserID in protocol is not a valid GUID");
+            return BadRequest("UserID in protocol is not a valid GUID.");
+        }
+
+        var logo = await _dbContext.GetPdfLogoAsync(HttpContext.RequestAborted);
+        var protPdf = HVO.Protocol.ProtocolExport.ExportProtocol(templateOwner.templateModel, protocol.ProtocolModel,
+                fullNameOfUser, groupNames, logo);
+
+        return File(protPdf.GeneratePdf(), "application/pdf", $"{protocol.Id}.pdf");
     }
-
-    // Fallback: Normale PDF generieren
-    var userGroupIds = foundUser.GroupRoles.Select(x => x.Group.Id.ToString()).ToHashSet(StringComparer.Ordinal);
-    var groupNames = foundUser.GroupRoles.Select(gr => gr.Group.Name).ToArray();
-
-    var templateOwner = await GetTemplateFromOs(userGroupIds.ToArray(), protocol.ProtocolModel.Id,
-        protocol.ProtocolModel.version, HttpContext.RequestAborted);
-
-    if (templateOwner == null)
-    {
-        _logger.LogDebug("Template invalid");
-        return BadRequest("Template not found or invalid.");
-    }
-
-    var fullNameOfUser = $"{foundUser.FirstName} {foundUser.LastName}";
-
-    var protPdf = HVO.Protocol.ProtocolExport.ExportProtocol(templateOwner.templateModel, protocol.ProtocolModel,
-            fullNameOfUser, groupNames);
-
-    return File(protPdf.GeneratePdf(), "application/pdf", $"{protocol.Id}.pdf");
-}
 
     [HttpPost, Authorize, Route("{id}/status")]
     public async Task<ActionResult> UpdateApprovalState([FromRoute] string id, [FromBody] ProtocolState newState)
@@ -708,58 +979,69 @@ public async Task<ActionResult> GetTempPDF([FromRoute] string id)
             return BadRequest("Protocol can't be in draft.");
         }
 
-        var template = await GetTemplateFromOs(userGroups, doc.ProtocolModel.Id, doc.ProtocolModel.version,
+        var protocolGroupGuids = doc.groupID.Select(Guid.Parse).ToList();
+
+        var evalService = new EvaluationAuthorizationService(_dbContext);
+        var evalAuth = await evalService.BuildForUserAsync(foundUser);
+        var allowedParent = await evalAuth.IsAllowedAsync(
+            doc.ProtocolModel.Id,
+            protocolGroupGuids,
             HttpContext.RequestAborted);
+
+        var allowedChild = await evalAuth.IsAllowedForChildAsync(
+            doc.ProtocolModel.Id,
+            protocolGroupGuids,
+            HttpContext.RequestAborted);
+
+        if (!allowedParent && !allowedChild)
+        {
+            return BadRequest("User is not allowed to change the status for this protocol.");
+        }
+
+        var template = await GetTemplateFromOs(userGroups, doc.ProtocolModel.Id, doc.ProtocolModel.version, HttpContext.RequestAborted)
+            ?? await GetTemplateFromOsViaId(doc.ProtocolModel.Id, doc.ProtocolModel.version, HttpContext.RequestAborted);
 
         if (template is { templateModel.ApprovalProcess: false } or null)
         {
             return StatusCode(StatusCodes.Status405MethodNotAllowed);
         }
 
-        var protocolGroupGuids = doc.groupID.Select(Guid.Parse).ToList();
-
-        var manageAuthorized = GroupAccessHelper.GetAuthorizedGroupIds(
-            foundUser,
-            standardPermissions: new[] { PermissionIdentifiers.ManageProtocols }
-        ).ToHashSet();
-
-        var allowed = protocolGroupGuids.All(gid => manageAuthorized.Contains(gid));
-        //also user with writeGroupProtocols are NOT able to change to status 1, only owner is allowed to
+        // Only the owner may set status 1, not users with WriteGroupProtocols.
         switch (newState)
         {
             case ProtocolState.NotApproved:
-            {
-                if (!allowed || doc.ProtocolModel.State != ProtocolState.InApproval)
                 {
-                    return BadRequest("Cannot reject: not allowed or wrong current state.");
-                }
+                    if (doc.ProtocolModel.State != ProtocolState.InApproval)
+                    {
+                        return BadRequest("Cannot reject: not allowed or wrong current state.");
+                    }
 
-                break;
-            }
+                    break;
+                }
             case ProtocolState.InApproval:
-            {
+                {
                     var isOwner = string.Equals(doc.userID, foundUser.Id.ToString(), StringComparison.Ordinal);
                     if (!isOwner)
-                        {
-                            return Forbid();
-                        }
+                    {
+                        return Forbid();
+                    }
 
                     if (doc.ProtocolModel.State == ProtocolState.Approved)
-                        {
-                            return BadRequest();
-                        }
+                    {
+                        return BadRequest();
+                    }
 
-                break;
-            }
-            case ProtocolState.Approved:
-            {
-                if (!allowed || doc.ProtocolModel.State != ProtocolState.InApproval)
-                {
-                    return BadRequest("Cannot approve: incorrect state or does not have permission to change.");
+                    break;
                 }
+            case ProtocolState.Approved:
+                {
+                    if (doc.ProtocolModel.State != ProtocolState.InApproval)
+                    {
+                        return BadRequest("Cannot approve: incorrect state or does not have permission to change.");
+                    }
 
-                break;
-            }
+                    break;
+                }
             default:
                 return BadRequest();
         }
@@ -777,17 +1059,62 @@ public async Task<ActionResult> GetTempPDF([FromRoute] string id)
             return BadRequest();
         }
 
-        // On approval, create/store signed PDF
+        await RevokeSharesForProtocolAsync(response.Hits.First().Id, foundUser.Id);
+
+        if (newState == ProtocolState.NotApproved)
+        {
+            try
+            {
+                if (_notificationService != null)
+                {
+                    await _notificationService.NotifyProtocolStateChangeAsync(doc, ProtocolState.NotApproved, HttpContext.RequestAborted);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to send notification for rejected protocol {Id}", response.Hits.First().Id);
+            }
+        }
+
         if (newState != ProtocolState.Approved)
         {
             return Ok();
+        }
+
+        // The notification is sent before the PDF is created.
+        try
+        {
+            if (_notificationService != null)
+            {
+                await _notificationService.NotifyProtocolStateChangeAsync(doc, ProtocolState.Approved, HttpContext.RequestAborted);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to send notification for approved protocol {Id}", response.Hits.First().Id);
         }
 
         try
         {
             var saved = response.Hits.First().Source;
             saved.Id = response.Hits.First().Id;
-            await CreateAndStoreSignedPdf(saved.Id, saved, foundUser);
+            try
+            {
+                await WriteOdometerEndValuesAsync(saved, template);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to write odometer end values after approval for {Id}", response.Hits.First().Id);
+            }
+            try
+            {
+                await WriteVehicleTripEntriesAsync(saved, template);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to write vehicle trip entries after approval for {Id}", response.Hits.First().Id);
+            }
+            await CreateAndStoreSignedPdf(saved.Id, saved, foundUser, template);
         }
         catch (Exception ex)
         {
@@ -822,28 +1149,37 @@ public async Task<ActionResult> GetTempPDF([FromRoute] string id)
             .Query(q => q.Term(t => t.Field("_id").Value(id))),
             HttpContext.RequestAborted);
 
-        if (!search.IsValid) return BadRequest();
-        if (search.Documents.Count == 0) return NotFound();
+        if (!search.IsValid)
+            return BadRequest();
+        if (search.Documents.Count == 0)
+            return NotFound();
 
         var hit = search.Hits.First();
         var doc = hit.Source;
         doc.Id = hit.Id;
 
-        // Nur ManageProtocols – owner ohne Manage hat keinen Zugriff
+        // Needs ManageProtocols. The owner alone has no access.
         var protocolGroupGuids = doc.groupID.Select(Guid.Parse).ToHashSet();
-        var manageAuthorized = GroupAccessHelper.GetAuthorizedGroupIds(
-            user,
-            standardPermissions: new[] { PermissionIdentifiers.ManageProtocols }
-        ).ToHashSet();
+        var evalService = new EvaluationAuthorizationService(_dbContext);
+        var evalAuth = await evalService.BuildForUserAsync(user);
+        var mayEvaluateParent = await evalAuth.IsAllowedAsync(
+            doc.ProtocolModel.Id,
+            protocolGroupGuids,
+            HttpContext.RequestAborted);
+        var mayEvaluateChild = await evalAuth.IsAllowedForChildAsync(
+            doc.ProtocolModel.Id,
+            protocolGroupGuids,
+            HttpContext.RequestAborted);
 
-        var allowed = protocolGroupGuids.All(gid => manageAuthorized.Contains(gid));
-        if (!allowed) return Forbid();
+        if (!mayEvaluateParent && !mayEvaluateChild)
+            return Forbid();
 
         if (doc.ProtocolModel.markAsDraft == true)
             return BadRequest("Protocol can't be in draft.");
 
         var schema = doc.ProtocolModel.Schema;
-        if (schema == null) return BadRequest("Schema missing.");
+        if (schema == null)
+            return BadRequest("Schema missing.");
 
         if (body.Comments.Count != schema.Count)
             return BadRequest("Must provide a comment for every category.");
@@ -862,18 +1198,16 @@ public async Task<ActionResult> GetTempPDF([FromRoute] string id)
             HttpContext.RequestAborted
         );
 
-        if (!updateResponse.IsValid) return BadRequest();
+        if (!updateResponse.IsValid)
+            return BadRequest();
 
         return Ok();
     }
 
-    // Get all protocols for user with ApprovalState and markAsDraft
-    [HttpGet, Authorize, Route("evaluate")]
-    public async Task<ActionResult<ICollection<ProtocolOwner>>> GetProtocolsWithState([FromQuery] ProtocolState state,
-        bool? markAsDraft, int page = 0)
+    [HttpGet, Authorize, Route("evaluate"), ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<ActionResult<ICollection<ProtocolOwner>>> GetEvaluationProtocolsWithState(
+        [FromQuery] ProtocolState state, CancellationToken ct, bool? markAsDraft, int page = 0)
     {
-        // get all Documents in index protocols
-
         var getLoggedInUserResult = await this.HttpContext.GetLoggedInUserAsync(_dbContext);
 
         if (!getLoggedInUserResult.IsSuccessful)
@@ -890,35 +1224,36 @@ public async Task<ActionResult> GetTempPDF([FromRoute] string id)
 
         var user = getLoggedInUserResult.Value;
 
-        var authorizedGroupIds = GroupAccessHelper.GetAuthorizedGroupIds(
-            user,
-            standardPermissions: new[] { PermissionIdentifiers.ManageProtocols }
-        ).ToHashSet();
+        var evalService = new EvaluationAuthorizationService(_dbContext);
+        var evalAuth = await evalService.BuildForUserAsync(user);
 
-        if (!authorizedGroupIds.Any())
-        {
+        var directManageGroups = evalAuth.DirectManageGroups ?? new HashSet<Guid>();
+        var parentsWithChildAccess = evalAuth.ParentsWithChildAccess ?? new HashSet<Guid>();
+        if (!directManageGroups.Any() && !parentsWithChildAccess.Any())
             return Forbid();
-        }
+
+        var shouldClauses = await EvaluationProtocolQuery.BuildShouldClausesAsync(_osClient, _dbContext, evalAuth, ct);
 
         var response = await _osClient.SearchAsync<ProtocolOwner>(s => s
-                .Index("protocols")
-                .From(page * 10)
-                .Size(10)
-                .Sort(ss => ss.Descending(f => f.ProtocolModel.date).Ascending(new Field("_id")))
+            .Index("protocols")
+            .From(page * 10)
+            .Size(10)
+            .Sort(ss => ss.Descending(f => f.ProtocolModel.date).Ascending(new Field("_id")))
                 .Query(q => q.Bool(b => b
                     .Filter(
-                        f => f.Terms(t => t.Field(f => f.groupID).Terms(authorizedGroupIds)),
-                        f => f.Term(t => t.Field(f => f.ProtocolModel.State).Value(state)),
+                        f => f.Term(t => t.Field(p => p.ProtocolModel.State).Value(state)),
                         f => markAsDraft is null
                             ? f.MatchAll()
-                            : f.Term(t => t.Field(f => f.ProtocolModel.markAsDraft).Value(markAsDraft))
+                            : f.Term(t => t.Field(p => p.ProtocolModel.markAsDraft).Value(markAsDraft))
                     )
-                )),
-                HttpContext.RequestAborted);
+                    .Should(shouldClauses.ToArray())
+                    .MinimumShouldMatch(1)
+                )), HttpContext.RequestAborted);
 
         if (!response.IsValid)
         {
-            return BadRequest(response.ServerError);
+            _logger.LogError("OpenSearch request failed: {ErrorType}", response.ServerError?.Error?.Type);
+            return BadRequest();
         }
 
         if (response.Documents.Count == 0)
@@ -933,14 +1268,18 @@ public async Task<ActionResult> GetTempPDF([FromRoute] string id)
                 return p;
             }).ToList();
 
-            return Ok(protocols);
+        return Ok(protocols);
     }
 
-    // Get all protocols for user with an search query
-    [HttpGet, Authorize, Route("search")]
-    public async Task<ActionResult<ICollection<ProtocolOwner>>> GetProtocolsWithState(
+    [HttpGet, Authorize, Route("search"), ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<ActionResult<ICollection<ProtocolOwner>>> SearchProtocols(
         [FromQuery] string searchQuery,
-        int page = 0)
+        [FromQuery] int page = 0,
+        [FromQuery] DateTime? dateFrom = null,
+        [FromQuery] DateTime? dateTo = null,
+        [FromQuery] ProtocolState? state = null,
+        [FromQuery] Guid? groupId = null,
+        [FromQuery] string? templateId = null)
     {
 
         var getLoggedInUserResult = await this.HttpContext.GetLoggedInUserAsync(_dbContext);
@@ -959,25 +1298,23 @@ public async Task<ActionResult> GetTempPDF([FromRoute] string id)
 
         var user = getLoggedInUserResult.Value;
 
-        var readGroups = GroupAccessHelper.GetAuthorizedGroupIds(
-            user,
-            standardPermissions: new[] { PermissionIdentifiers.ReadProtocols }
-        ).ToHashSet();
-
-        var readGroupGroups = GroupAccessHelper.GetAuthorizedGroupIds(
-             user,
-             standardPermissions: new[] { PermissionIdentifiers.ReadProtocols },
-            requiredGroupPermissions: new[] { PermissionIdentifiers.ReadGroupProtocols }
-        ).ToHashSet();
+        var (memberGroups, readProtocols, readGroupProtocols, readChildGroupProtocols) = GetProtocolAccessGroups(user);
 
         var response = await _mediator.Send(
             new QueryProtocolsBySearchQuery(
                 searchQuery,
                 user.Id,
-                readGroups,
-                readGroupGroups,
+                readProtocols,
+                readGroupProtocols,
+                readChildGroupProtocols,
+                memberGroups,
+                dateFrom,
+                dateTo,
+                state,
+                groupId,
+                templateId,
                 page
-            ),HttpContext.RequestAborted);
+            ), HttpContext.RequestAborted);
 
         if (response == null)
         {
@@ -1022,11 +1359,14 @@ public async Task<ActionResult> GetTempPDF([FromRoute] string id)
     private async Task<TemplateOwner?> GetTemplateFromOs(string[] userGroups, string id, int requestedVersion,
         CancellationToken cancellationToken = default)
     {
+        _logger.LogDebug("GetTemplateFromOs");
+        _logger.LogDebug("UserGroups: {userGroups}", string.Join(", ", userGroups));
+        _logger.LogDebug("ID: {id}", id);
         var templateResponse =
             await TemplateController.SearchTemplateOwner(_osClient, userGroups, id, cancellationToken);
         if (!templateResponse.IsValid)
         {
-            _logger.LogError("Response is not valid. Response is {templateResponse.IsValid}", templateResponse.IsValid);
+            _logger.LogError("Template search failed for {Id}", id);
             return null;
         }
 
@@ -1055,36 +1395,102 @@ public async Task<ActionResult> GetTempPDF([FromRoute] string id)
             return templateOwners;
         }
 
+        _logger.LogDebug("Attempt to find version {Version} for document {Id}", requestedVersion, id);
+
         return await _mediator.Send(new QueryArchivedTemplateBasedOnVersion(BucketName, id, requestedVersion), cancellationToken);
     }
 
-    private async Task CreateAndStoreSignedPdf(string protocolId, ProtocolOwner protocol, UserEntity foundUser)
+    private async Task<TemplateOwner?> GetTemplateFromOsViaId(
+    string id,
+    int requestedVersion,
+    CancellationToken ct = default)
+    {
+        _logger.LogDebug("GetTemplate via ID -> Id:{id}, Ver:{ver}", id, requestedVersion);
+
+        var resp = await _osClient.SearchAsync<TemplateOwner>(s => s
+            .Index("templates")
+            .Size(1)
+            .Query(q => q.Ids(i => i.Values(id))), ct);
+
+        if (!resp.IsValid || resp.Hits.Count == 0)
+            return null;
+
+        var latest = resp.Hits.First();
+        var owner = latest.Source;
+        owner.Id = latest.Id;
+
+        if (requestedVersion > owner.version)
+            return null;
+
+        if (requestedVersion == owner.version)
+            return owner;
+
+        _logger.LogDebug("Loaded version {req} for template {id}", requestedVersion, id);
+        return await _mediator.Send(
+            new QueryArchivedTemplateBasedOnVersion(BucketName, id, requestedVersion), ct);
+    }
+
+    private async Task CreateAndStoreSignedPdf(string protocolId, ProtocolOwner protocol, UserEntity foundUser, TemplateOwner? providedTemplateOwner = null)
     {
         var userGroupIds = foundUser.GroupRoles.Select(x => x.Group.Id.ToString()).ToArray();
-        var groupNames = foundUser.GroupRoles.Select(gr => gr.Group.Name).ToArray();
 
-        var templateOwner = await GetTemplateFromOs(userGroupIds, protocol.ProtocolModel.Id,
-            protocol.ProtocolModel.version, HttpContext.RequestAborted);
+        TemplateOwner? templateOwner = providedTemplateOwner;
+        if (templateOwner == null)
+        {
+            templateOwner = await GetTemplateFromOs(userGroupIds, protocol.ProtocolModel.Id,
+                protocol.ProtocolModel.version, HttpContext.RequestAborted);
+        }
 
         if (templateOwner == null)
         {
             throw new InvalidOperationException("Template nicht gefunden für signierte PDF-Erstellung");
         }
 
-        var fullNameOfUser = $"{foundUser.FirstName} {foundUser.LastName}";
+        var listOfGroupsOutOffProtokoll = protocol.groupID.Select(Guid.Parse).ToList();
+        var groupNames = await _dbContext.Groups
+            .Where(g => listOfGroupsOutOffProtokoll.Contains(g.Id))
+            .Select(g => g.Name)
+            .ToArrayAsync(HttpContext.RequestAborted);
+
+        var fullNameOfUser = protocol.userID;
+        if (Guid.TryParse(protocol.userID, out var userId))
+        {
+            var protocolUser = await _dbContext.UserEntities
+                .Where(u => u.Id == userId)
+                .Select(u => new { u.FirstName, u.LastName })
+                .FirstOrDefaultAsync(HttpContext.RequestAborted);
+
+            if (protocolUser != null)
+            {
+                var firstName = protocolUser.FirstName ?? string.Empty;
+                var lastName = protocolUser.LastName ?? string.Empty;
+                fullNameOfUser = $"{firstName} {lastName}".Trim();
+            }
+            else
+            {
+                _logger.LogDebug("User not found in database for PDF generation");
+                throw new InvalidOperationException("User not found in database for PDF generation");
+            }
+        }
+        else
+        {
+            _logger.LogDebug("UserID in protocol is not a valid GUID");
+            throw new InvalidOperationException("UserID in protocol is not a valid GUID");
+        }
+
+        var logo = await _dbContext.GetPdfLogoAsync(HttpContext.RequestAborted);
         var tempOutputPath = Path.GetTempFileName() + ".pdf";
 
         try
         {
-            // Signierte PDF erstellen
             var signedPdfBytes = HVO.Protocol.ProtocolSingExport.ExportSignedProtocol(
                 templateOwner.templateModel,
                 protocol.ProtocolModel,
                 fullNameOfUser,
                 groupNames,
-                tempOutputPath);
+                tempOutputPath,
+                logo);
 
-            // In Minio speichern
             var objectName = $"signed-protocols/{protocolId}.pdf";
             await using var stream = new MemoryStream(signedPdfBytes);
 
@@ -1097,6 +1503,7 @@ public async Task<ActionResult> GetTempPDF([FromRoute] string id)
 
             await _minioClient.PutObjectAsync(putObjectArgs, HttpContext.RequestAborted);
 
+            _logger.LogInformation("Signed PDF for protocol {Id} stored in MinIO", protocolId);
         }
         finally
         {
@@ -1119,7 +1526,7 @@ public async Task<ActionResult> GetTempPDF([FromRoute] string id)
                 .WithObject(objectName)
                 .WithCallbackStream(stream =>
                 {
-                    // sync copy into our buffer; avoids CopyToAsync and is .NET 9 friendly
+                    // Copied synchronously, see StartSystemExportCommandHandler.
                     stream.CopyTo(memoryStream);
                 });
 
@@ -1132,7 +1539,25 @@ public async Task<ActionResult> GetTempPDF([FromRoute] string id)
         }
         catch (Exception ex)
         {
+            _logger.LogDebug(ex, "Signed PDF for protocol {Id} not found in MinIO", protocolId);
             return null;
+        }
+    }
+
+    private void LogSensitiveSchema(string step, object schema)
+    {
+        if (SensitiveLogging.Enabled)
+        {
+            _logger.LogDebug("Protocol schema ({Step}): {Schema}", step, JsonSerializer.Serialize(schema));
+        }
+    }
+
+    // Removes the history sent by a client. Only the server writes the history, so nobody can fake entries.
+    private static void RemoveHistory(ProtocolModel protocol)
+    {
+        foreach (var element in protocol.Schema.SelectMany(schema => schema.Elements))
+        {
+            element.History = null;
         }
     }
 
@@ -1151,19 +1576,18 @@ public async Task<ActionResult> GetTempPDF([FromRoute] string id)
                 var existingElement = existingSchema.Elements[j];
                 var newElement = newSchema.Elements[j];
 
-                // Ensure history list exists on the new element
                 newElement.History ??= new List<FilledElementHistory>();
 
-                // Preserve existing history entries from the stored protocol (if any) for ALL elements
+                // Keeps the history of every field.
                 if (existingElement.History != null && existingElement.History.Any())
                 {
-                    // Copy existing history entries to avoid referencing same objects and avoid duplicates
                     var entriesToCopy = existingElement.History
-                        .Where(h => !newElement.History.Any(nh => nh.ModifiedAt == h.ModifiedAt && nh.ModifiedBy == h.ModifiedBy))
                         .Select(h => new FilledElementHistory
                         {
                             Value = h.Value?.ToList() ?? new List<string?>(),
                             DeactivateMandatory = h.DeactivateMandatory,
+                            MandatoryDeactivatedByRuleset = h.MandatoryDeactivatedByRuleset,
+                            HiddenByRuleset = h.HiddenByRuleset,
                             ModifiedAt = h.ModifiedAt,
                             ModifiedBy = h.ModifiedBy
                         })
@@ -1171,18 +1595,19 @@ public async Task<ActionResult> GetTempPDF([FromRoute] string id)
 
                     if (entriesToCopy.Any())
                     {
-                        // Append preserved history entries before any new entries (keeps chronological order)
+                        // Old entries first, so that the order stays chronological.
                         newElement.History.AddRange(entriesToCopy);
                     }
                 }
 
-                // If the element changed, optionally add a new history entry
                 if (HasElementChanged(existingElement, newElement) && addNewEntry)
                 {
                     newElement.History.Add(new FilledElementHistory
                     {
                         Value = existingElement.Value?.ToList() ?? new List<string?>(),
-                        DeactivateMandatory = existingElement.DeactivateMandatory,
+                            DeactivateMandatory = existingElement.DeactivateMandatory,
+                            MandatoryDeactivatedByRuleset = existingElement.MandatoryDeactivatedByRuleset,
+                            HiddenByRuleset = existingElement.HiddenByRuleset,
                         ModifiedAt = modifiedAt,
                         ModifiedBy = modifiedBy
                     });
@@ -1196,7 +1621,6 @@ public async Task<ActionResult> GetTempPDF([FromRoute] string id)
 
     private static bool HasElementChanged(FilledElements existing, FilledElements newElement)
     {
-        // Compare values
         if (existing.Value?.Count != newElement.Value?.Count)
             return true;
 
@@ -1212,7 +1636,339 @@ public async Task<ActionResult> GetTempPDF([FromRoute] string id)
             return true;
         }
 
-        // Compare DeactivateMandatory
+        if ((existing.DeactivateMandatory ?? false) != (newElement.DeactivateMandatory ?? false))
+            return true;
+
+        if ((existing.MandatoryDeactivatedByRuleset ?? false) != (newElement.MandatoryDeactivatedByRuleset ?? false))
+            return true;
+
+        if ((existing.HiddenByRuleset ?? false) != (newElement.HiddenByRuleset ?? false))
+            return true;
+
         return false;
+    }
+
+
+    private async Task<Dictionary<Guid, HashSet<string>>> BuildChildViewAllowMapAsync(
+        IEnumerable<Guid> childIds, CancellationToken ct)
+    {
+        var ids = childIds?.ToArray() ?? Array.Empty<Guid>();
+        if (ids.Length == 0)
+            return new Dictionary<Guid, HashSet<string>>();
+
+        var links = await _dbContext.GroupParentChildLinks
+            .AsNoTracking()
+            .Where(l => ids.Contains(l.ChildId))
+            .Select(l => new { l.ChildId, l.AllowedTemplateIdsToView })
+            .ToListAsync(ct);
+
+        var map = new Dictionary<Guid, HashSet<string>>();
+        foreach (var l in links)
+        {
+            if (!map.TryGetValue(l.ChildId, out var set))
+            {
+                set = new HashSet<string>(StringComparer.Ordinal);
+                map[l.ChildId] = set;
+            }
+
+            foreach (var tid in l.AllowedTemplateIdsToView ?? Enumerable.Empty<string>())
+            {
+                if (!string.IsNullOrWhiteSpace(tid))
+                    set.Add(tid.Trim());
+            }
+        }
+        return map;
+    }
+
+    private async Task WriteOdometerEndValuesAsync(ProtocolOwner protocolOwner, TemplateOwner? templateOwner = null)
+    {
+        if (protocolOwner == null || protocolOwner.ProtocolModel == null)
+        {
+            return;
+        }
+
+        if (protocolOwner.ProtocolModel.State != ProtocolState.Approved)
+        {
+            return;
+        }
+
+        if (templateOwner == null)
+        {
+            templateOwner = await GetTemplateFromOsViaId(protocolOwner.ProtocolModel.Id, protocolOwner.ProtocolModel.version, HttpContext.RequestAborted);
+            if (templateOwner == null) return;
+        }
+
+        var templateSchema = templateOwner.templateModel.Schema;
+        if (templateSchema == null) return;
+
+        var odometerElements = templateSchema
+            .SelectMany(s => s.Elements ?? new List<Element>())
+            .Where(e => string.Equals(e.Type, "Odometer", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        if (!odometerElements.Any()) return;
+
+        var filledElements = protocolOwner.ProtocolModel.Schema?
+            .SelectMany(s => s.Elements ?? new List<FilledElements>())
+            .ToList() ?? new List<FilledElements>();
+
+        foreach (var element in odometerElements)
+        {
+            var filled = filledElements.FirstOrDefault(fe => string.Equals(fe.ID, element.ID, StringComparison.Ordinal));
+            if (filled == null || filled.Value == null) continue;
+
+            string? vehicle = null;
+            string? end = null;
+
+            foreach (var raw in filled.Value)
+            {
+                if (string.IsNullOrWhiteSpace(raw)) continue;
+                try
+                {
+                    var lv = JsonSerializer.Deserialize<ValueClass>(raw);
+                    if (lv == null) continue;
+                    if (string.Equals(lv.Type, "Vehicle", StringComparison.OrdinalIgnoreCase))
+                    {
+                        vehicle = lv.Value;
+                    }
+                    if (string.Equals(lv.Type, "End", StringComparison.OrdinalIgnoreCase))
+                    {
+                        end = lv.Value;
+                    }
+                }
+                catch
+                {
+
+                }
+            }
+
+            if (string.IsNullOrWhiteSpace(end))
+                continue;
+
+            // Without a vehicle there is no odometer value.
+            if (string.IsNullOrWhiteSpace(vehicle))
+                continue;
+
+            var templateId = protocolOwner.ProtocolModel.Id;
+            var vehicleForId = API.Helpers.IdEscaper.EscapeForId(vehicle!);
+            if (string.IsNullOrWhiteSpace(vehicleForId))
+                continue;
+            var docId = $"{templateId}-{element.ID}-{vehicleForId}";
+
+
+            try
+            {
+                var shouldWrite = true;
+
+                var getResp = await _osClient.GetAsync<OdometerEndValue>(docId, g => g.Index("odometerendvalues"), HttpContext.RequestAborted);
+                    if (getResp != null && getResp.Found && getResp.Source != null)
+                    {
+                        var existingEnd = getResp.Source.End;
+                        if (long.TryParse(existingEnd, out var existingVal) && long.TryParse(end, out var newVal))
+                        {
+                            // An odometer value never decreases.
+                            shouldWrite = newVal > existingVal;
+                        }
+                        else
+                        {
+                            shouldWrite = true;
+                        }
+                    }
+
+                if (!shouldWrite) continue;
+
+                var od = new OdometerEndValue
+                {
+                    TemplateId = templateId,
+                    ElementId = element.ID,
+                    Vehicle = vehicle,
+                    End = end,
+                    usedLastInProtocolWithId = protocolOwner.Id,
+                    usedLastAtDate = protocolOwner.ProtocolModel.date
+                };
+
+                await _osClient.IndexAsync(od, i => i.Index("odometerendvalues").Id(docId).Refresh(Refresh.True), HttpContext.RequestAborted);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to write odometer end for template {Template} element {Element} vehicle {Vehicle}", protocolOwner.ProtocolModel.Id, element.ID, vehicle);
+            }
+        }
+    }
+
+    private async Task<ActionResult?> ValidateVehicleTripReferencesAsync(
+        ProtocolModel protocolModel, TemplateModel templateModel, IReadOnlyCollection<string> targetGroupIds, CancellationToken ct)
+    {
+        var tripElementIds = (templateModel.Schema ?? new List<Schema>())
+            .SelectMany(s => s.Elements ?? new List<Element>())
+            .Where(e => string.Equals(e.Type, "VehicleTrip", StringComparison.OrdinalIgnoreCase))
+            .Select(e => e.ID)
+            .ToHashSet(StringComparer.Ordinal);
+
+        if (tripElementIds.Count == 0) return null;
+
+        var targetGuids = targetGroupIds
+            .Select(g => Guid.TryParse(g, out var parsed) ? parsed : Guid.Empty)
+            .Where(g => g != Guid.Empty)
+            .ToHashSet();
+
+        // Vehicles of a parent group are allowed if they are shared with subgroups, like in
+        // VehicleController.GetVehiclesForGroup.
+        var allowedAncestorGroupIds = new HashSet<Guid>();
+        foreach (var target in targetGuids)
+        {
+            var ancestors = await GroupAccessHelper.GetAncestorGroupIds(_dbContext, target, ct: ct);
+            allowedAncestorGroupIds.UnionWith(ancestors);
+        }
+
+        var filledElements = protocolModel.Schema?
+            .SelectMany(s => s.Elements ?? new List<FilledElements>())
+            ?? Enumerable.Empty<FilledElements>();
+
+        foreach (var filled in filledElements)
+        {
+            if (!tripElementIds.Contains(filled.ID)) continue;
+
+            // Same reader as in HVO.Fields.VehicleTrip.
+            var v = VehicleTripValues.FromFilledElement(filled);
+            if (string.IsNullOrWhiteSpace(v.VehicleId)) continue;
+
+            if (!Guid.TryParse(v.VehicleId, out var vehicleId))
+                return BadRequest("Invalid vehicle reference.");
+
+            var vehicle = await _dbContext.Vehicles.AsNoTracking()
+                .Where(x => x.Id == vehicleId)
+                .Select(x => new { x.GroupId, x.IsArchived, x.IsSharedWithSubgroups })
+                .FirstOrDefaultAsync(ct);
+
+            if (vehicle == null || vehicle.IsArchived)
+                return BadRequest("Vehicle is not available for the target group.");
+
+            var isOwnTarget = targetGuids.Contains(vehicle.GroupId);
+            var isSharedAncestor = vehicle.IsSharedWithSubgroups && allowedAncestorGroupIds.Contains(vehicle.GroupId);
+
+            if (!isOwnTarget && !isSharedAncestor)
+                return BadRequest("Vehicle is not available for the target group.");
+        }
+
+        return null;
+    }
+
+    private async Task WriteVehicleTripEntriesAsync(ProtocolOwner protocolOwner, TemplateOwner? templateOwner = null)
+    {
+        if (protocolOwner == null || protocolOwner.ProtocolModel == null)
+        {
+            return;
+        }
+
+        if (protocolOwner.ProtocolModel.State != ProtocolState.Approved)
+        {
+            return;
+        }
+
+        if (templateOwner == null)
+        {
+            templateOwner = await GetTemplateFromOsViaId(protocolOwner.ProtocolModel.Id, protocolOwner.ProtocolModel.version, HttpContext.RequestAborted);
+            if (templateOwner == null) return;
+        }
+
+        var templateSchema = templateOwner.templateModel.Schema;
+        if (templateSchema == null) return;
+
+        var tripElements = templateSchema
+            .SelectMany(s => s.Elements ?? new List<Element>())
+            .Where(e => string.Equals(e.Type, "VehicleTrip", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        if (!tripElements.Any()) return;
+
+        var filledElements = protocolOwner.ProtocolModel.Schema?
+            .SelectMany(s => s.Elements ?? new List<FilledElements>())
+            .ToList() ?? new List<FilledElements>();
+
+        foreach (var element in tripElements)
+        {
+            var filled = filledElements.FirstOrDefault(fe => string.Equals(fe.ID, element.ID, StringComparison.Ordinal));
+            if (filled == null || filled.Value == null) continue;
+
+            // Same reader as in HVO.Fields.VehicleTrip, so that validation and storage always match.
+            var v = VehicleTripValues.FromFilledElement(filled);
+            var driverName = v.DriverName;
+
+            if (!Guid.TryParse(v.VehicleId, out var vehicleGuid)) continue;
+            if (!int.TryParse(v.Start, out var startKm) || !int.TryParse(v.End, out var endKm)) continue;
+            // Local time without a time zone, stored as entered.
+            if (!LocalDateTimeParser.TryParseDateTimeLenient(v.UsageStart, out var usageStart) || !LocalDateTimeParser.TryParseDateTimeLenient(v.UsageEnd, out var usageEnd)) continue;
+            if (string.IsNullOrWhiteSpace(driverName)) continue; // Already checked by the field.
+
+            try
+            {
+                var vehicle = await _dbContext.Vehicles.FirstOrDefaultAsync(v => v.Id == vehicleGuid, HttpContext.RequestAborted);
+                // The vehicle can be archived after the protocol was sent.
+                if (vehicle == null || vehicle.IsArchived) continue;
+
+                Guid? driverUserId = null;
+                if (Guid.TryParse(v.DriverUserId, out var parsedDriverId)
+                    && await _dbContext.UserEntities.AnyAsync(u => u.Id == parsedDriverId, HttpContext.RequestAborted))
+                {
+                    driverUserId = parsedDriverId;
+                }
+
+                Guid? coDriverUserId = null;
+                if (Guid.TryParse(v.CoDriverUserId, out var parsedCoDriverId)
+                    && await _dbContext.UserEntities.AnyAsync(u => u.Id == parsedCoDriverId, HttpContext.RequestAborted))
+                {
+                    coDriverUserId = parsedCoDriverId;
+                }
+
+                var entry = await _dbContext.VehicleTripEntries.FirstOrDefaultAsync(
+                    e => e.ProtocolId == protocolOwner.Id && e.ElementId == element.ID, HttpContext.RequestAborted);
+
+                var isNew = entry == null;
+                var previousEndKm = entry?.EndKm;
+                entry ??= new VehicleTripEntry { Id = Guid.NewGuid(), ProtocolId = protocolOwner.Id, ElementId = element.ID };
+
+                entry.VehicleId = vehicleGuid;
+                entry.GroupId = vehicle.GroupId;
+                entry.TemplateId = protocolOwner.ProtocolModel.Id;
+                entry.DriverUserId = driverUserId;
+                entry.DriverName = driverName;
+                entry.CoDriverUserId = coDriverUserId;
+                entry.CoDriverName = string.IsNullOrWhiteSpace(v.CoDriverName) ? null : v.CoDriverName;
+                entry.UsageStart = usageStart;
+                entry.UsageEnd = usageEnd;
+                entry.Purpose = v.Purpose ?? string.Empty;
+                entry.StartKm = startKm;
+                entry.EndKm = endKm;
+                entry.DrivenKm = endKm - startKm;
+
+                if (isNew)
+                    _dbContext.VehicleTripEntries.Add(entry);
+
+                // The highest value counts, because protocols are not always approved in order.
+                if (vehicle.CurrentOdometerKm is null || endKm > vehicle.CurrentOdometerKm)
+                {
+                    vehicle.CurrentOdometerKm = endKm;
+                }
+                else if (!isNew && previousEndKm == vehicle.CurrentOdometerKm && endKm < previousEndKm)
+                {
+                    // A correction lowered the highest value. The changed entry is not saved yet, so the other
+                    // entries are queried and compared with the new value.
+                    var maxOtherEnd = await _dbContext.VehicleTripEntries
+                        .Where(e => e.VehicleId == vehicleGuid && e.Id != entry.Id)
+                        .MaxAsync(e => (int?)e.EndKm, HttpContext.RequestAborted);
+                    vehicle.CurrentOdometerKm = Math.Max(endKm, maxOtherEnd ?? vehicle.InitialOdometerKm ?? endKm);
+                }
+
+                await _dbContext.SaveChangesAsync(HttpContext.RequestAborted);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to write vehicle trip entry for template {Template} element {Element} vehicle {Vehicle}", protocolOwner.ProtocolModel.Id, element.ID, v.VehicleId);
+
+                // Otherwise the next field would save the failed entries again.
+                _dbContext.ChangeTracker.Clear();
+            }
+        }
     }
 }

@@ -10,6 +10,9 @@ public partial class GroupMapper
     public partial GroupDTO GroupToGroupDTO(Group group);
 #pragma warning restore RMG020
 
+    private Guid MapGroupParentChildLinkToGuidForParents(GroupParentChildLink link) => link.ParentId;
+    private Guid MapGroupParentChildLinkToGuidForChildren(GroupParentChildLink link) => link.ChildId;
+
     public IEnumerable<RoleDTO> GroupToRoleDTO(Group group)
     {
         return group.Roles.Select(this.RoleToDTO);

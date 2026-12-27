@@ -1,8 +1,5 @@
 using System.Text.Json;
 using Asp.Versioning;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,14 +10,6 @@ namespace API.Controllers;
 [Route("v{version:apiVersion}/auth")]
 public class AuthenticationController : ControllerBase
 {
-    private readonly IConfiguration _configuration;
-
-    public AuthenticationController(IConfiguration configuration)
-    {
-        _configuration = configuration;
-    }
-
-
     [HttpGet, Route("info"), Authorize]
     public ActionResult<string> Info()
     {

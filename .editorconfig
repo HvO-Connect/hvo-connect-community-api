@@ -23,7 +23,6 @@ indent_style = space
 charset = utf-8
 trim_trailing_whitespace = true
 insert_final_newline = true
-file_header_template = Copyright 2024 (c) Kai Schmid, Ramona Glötter, Nick Maier, Timothy Schenk, Harfmann Henri, Simon Jell.Subject to the Apache 2.0 License.
 
 [*.cs]
 resharper_csharp_wrap_linq_expressions = chop_always

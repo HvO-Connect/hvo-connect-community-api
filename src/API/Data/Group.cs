@@ -8,6 +8,9 @@ public class Group
     public Guid Id { get; set; }
     public string Name { get; set; }
     public ICollection<GroupRole> Roles { get; set; }
+    public bool IsArchived { get; set; }
+    public ICollection<GroupParentChildLink> Parents { get; set; } = new HashSet<GroupParentChildLink>();
+    public ICollection<GroupParentChildLink> Children { get; set; } = new HashSet<GroupParentChildLink>();
 
     [NotMapped]
     public IEntity Owner {

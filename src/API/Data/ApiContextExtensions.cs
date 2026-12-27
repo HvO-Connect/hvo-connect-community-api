@@ -1,6 +1,9 @@
 ﻿using System.Security.Claims;
 using DotNext;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace API.Data;
 
@@ -17,10 +20,15 @@ public static class ApiContextExtensions
             return new(ErrorCodes.ClaimMissing);
         }
 
+        var configuration = httpContext.RequestServices?.GetRequiredService<IConfiguration>() ?? new ConfigurationBuilder().Build();
+        var provider = configuration["AuthProviderId"]?.Trim().ToLowerInvariant();
+
         var userIdIsValidGuid = Guid.TryParse(subjectGuid, out var userId);
 
-        if (!userIdIsValidGuid)
+        if (!userIdIsValidGuid && !string.Equals(provider, "hiorg", StringComparison.Ordinal))
+        {
             return new(ErrorCodes.InvalidClaim);
+        }
 
         IQueryable<UserEntity> userQuery;
         userQuery = dbContext.UserEntities
@@ -39,20 +47,31 @@ public static class ApiContextExtensions
                 .ThenInclude(x => x.GroupRoles)
                 .ThenInclude(x => x.Permissions);
 
-        var foundUser = await userQuery
-            .AsSplitQuery()
-            .FirstOrDefaultAsync(x => x.Id == userId,
-                cancellationToken: httpContext.RequestAborted);
+        UserEntity? foundUser = null;
+        if (string.Equals(provider, "hiorg", StringComparison.Ordinal))
+        {
+            foundUser = await userQuery
+                .AsSplitQuery()
+                .FirstOrDefaultAsync(x => x.AuthProvider == provider && x.AuthProviderUserId == subjectGuid,
+                    cancellationToken: httpContext.RequestAborted);
+        }
+        else if (userIdIsValidGuid)
+        {
+            foundUser = await userQuery
+                .AsSplitQuery()
+                .FirstOrDefaultAsync(x => x.Id == userId,
+                    cancellationToken: httpContext.RequestAborted);
+        }
 
         if (foundUser is null)
         {
             return new(ErrorCodes.NotFound);
         }
 
-        return foundUser;
+        return new Result<UserEntity, ErrorCodes>(foundUser);
     }
 
-    public static Guid GetLoggedInUserId(this HttpContext httpContext)
+    public static Guid GetLoggedInUserId(this HttpContext httpContext, ApplicationDbContext dbContext)
     {
         var subjectGuid = httpContext.User.FindFirst(ClaimTypes.NameIdentifier)
             ?.Value;
@@ -62,9 +81,30 @@ public static class ApiContextExtensions
             return Guid.Empty;
         }
 
-        var userIdIsValidGuid = Guid.TryParse(subjectGuid, out var userId);
+        var configuration = httpContext.RequestServices?.GetRequiredService<IConfiguration>() ?? new ConfigurationBuilder().Build();
+        var provider = configuration["AuthProviderId"]?.Trim().ToLowerInvariant();
+        if (string.Equals(provider, "hiorg", StringComparison.Ordinal))
+        {           
+            var mappedUser = dbContext.UserEntities
+                .AsNoTracking()
+                .FirstOrDefault(x => x.AuthProvider == provider && x.AuthProviderUserId == subjectGuid);
 
-        return !userIdIsValidGuid ? Guid.Empty : userId;
+            if (mappedUser is null)
+            {
+                return Guid.Empty;
+            }
+
+            return mappedUser.Id;
+        }
+
+        var userIdIsValidGuid = Guid.TryParse(subjectGuid, out var userId);
+        if (userIdIsValidGuid)
+        {
+
+            return userId;
+        }
+
+        return Guid.Empty;
     }
 
     public enum ErrorCodes

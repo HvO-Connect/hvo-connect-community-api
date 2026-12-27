@@ -1,19 +1,16 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
-
-    <PropertyGroup>
-        <TargetFramework>net9.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
-        <LangVersion>default</LangVersion>
-    </PropertyGroup>
-
-    <ItemGroup>
-      <PackageReference Include="Quartz" Version="3.13.1" />
-      <PackageReference Include="QuestPDF" Version="2024.12.3" />
-    </ItemGroup>
-
-    <ItemGroup>
-      <ProjectReference Include="..\HVO.Domain\HVO.Domain.csproj" />
-    </ItemGroup>
-
+<PropertyGroup>
+  <TargetFramework>net10.0</TargetFramework>
+  <ImplicitUsings>enable</ImplicitUsings>
+  <Nullable>enable</Nullable>
+  <LangVersion>default</LangVersion>
+</PropertyGroup>
+<ItemGroup>
+  <PackageReference Include="Quartz" />
+  <PackageReference Include="QuestPDF" />
+  <PackageReference Include="SixLabors.ImageSharp" />
+</ItemGroup>
+<ItemGroup>
+  <ProjectReference Include="..\HVO.Domain\HVO.Domain.csproj" />
+</ItemGroup>
 </Project>

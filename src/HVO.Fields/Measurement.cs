@@ -1,7 +1,6 @@
 ﻿using System.Text.RegularExpressions;
 using HVO.Domain;
 using HVO.Domain.Data;
-using Quartz.Util;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -42,7 +41,7 @@ public class Measurement(Element element, FilledElements? filledElement, bool? d
             {
                 return false;
             }
-            if (filledElement.Value.Any(v => v.IsNullOrWhiteSpace()))
+            if (filledElement.Value.All(v => v.IsNullOrWhiteSpace()))
             {
                 return !CheckMandeatory();
             }
@@ -59,17 +58,18 @@ public class Measurement(Element element, FilledElements? filledElement, bool? d
                     return false;
                 }
             }
-            var nullCheck = valueClasses.All(x => (!x.Value.IsNullOrWhiteSpace() || !CheckMandeatory()));
-            if (!nullCheck)
+            var anyFilled = valueClasses.Any(x => !x.Value.IsNullOrWhiteSpace());
+            if (!anyFilled && CheckMandeatory())
             {
                 return false;
             }
-            var typeCheck = valueClasses.All(x => optionClasses.Any(option => option.Type == x.Type));
+
+            var typeCheck = valueClasses.Where(x => !x.Value.IsNullOrWhiteSpace()).All(x => optionClasses.Any(option => option.Type == x.Type));
             if (!typeCheck)
             {
                 return false;
             }
-            // Check if the value is a valid time by parsing it
+
             return valueClasses.All(x => x.Value.IsNullOrWhiteSpace() || Regex.IsMatch(x.Value, Regexes.GetRegexes().Find(y => y.Name == x.Type).Regex));
 
         }
@@ -85,40 +85,31 @@ public class Measurement(Element element, FilledElements? filledElement, bool? d
         {
             var valueClasses = convertToValueClasses();
             var optionClasses = convertToOptionClasses();
-            container.Column(column =>
-            {
-                column.Item()
-                    .Row(row =>
+            ComposeLabelAbove(container, color, body =>
+                body.Border((float)0.5)
+                    .BorderColor(Colors.Black)
+                    .ShrinkVertical()
+                    .Padding(3)
+                    .Table(table =>
                     {
-                        row.Spacing(5);
-                        row.RelativeItem().Text(element.Name).Bold().FontColor(color);
-                        row.RelativeItem(3)
-                            .Border((float)0.5)
-                            .BorderColor(Colors.Black)
-                            .ShrinkVertical()
-                            .Padding(3)
-                            .Table(table =>
-                            {
-                                table.ColumnsDefinition(tableColumnsDefinitionDescriptor =>
-                                {
-                                    tableColumnsDefinitionDescriptor.RelativeColumn();
-                                    tableColumnsDefinitionDescriptor.RelativeColumn();
-                                });
-                                for (int i = 1; i < filledElement.Value.Count; i = i + 2)
-                                {
-                                    var value1 = valueClasses[i - 1];
-                                    var option1 = optionClasses[i - 1];
-                                    var value2 = valueClasses[i];
-                                    var option2 = optionClasses[i];
-                                    table.Cell().Row((uint)i).Column(1).Text(option1.Name).Bold().FontColor(color);
-                                    table.Cell().Row((uint)i).Column(2).Text(option2.Name).Bold().FontColor(color);
-                                    table.Cell().Row((uint)i + 1).Column(1).Text(value1.Value).FontColor(color);
-                                    table.Cell().Row((uint)i + 1).Column(2).Text(value2.Value).FontColor(color);
-                                }
+                        table.ColumnsDefinition(tableColumnsDefinitionDescriptor =>
+                        {
+                            tableColumnsDefinitionDescriptor.RelativeColumn();
+                            tableColumnsDefinitionDescriptor.RelativeColumn();
+                        });
+                        for (int i = 1; i < filledElement.Value.Count; i = i + 2)
+                        {
+                            var value1 = valueClasses[i - 1];
+                            var option1 = optionClasses[i - 1];
+                            var value2 = valueClasses[i];
+                            var option2 = optionClasses[i];
+                            table.Cell().Row((uint)i).Column(1).Text(option1.Name).Bold().FontColor(color);
+                            table.Cell().Row((uint)i).Column(2).Text(option2.Name).Bold().FontColor(color);
+                            table.Cell().Row((uint)i + 1).Column(1).Text(value1.Value).FontColor(color);
+                            table.Cell().Row((uint)i + 1).Column(2).Text(value2.Value).FontColor(color);
+                        }
 
-                            });
-                    });
-            });
+                    }));
         }
     }
 }

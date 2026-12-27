@@ -1,6 +1,5 @@
 using HVO.Domain;
 using HVO.Fields;
-using Quartz.Util;
 
 namespace API.Validator;
 
@@ -8,37 +7,34 @@ public class TemplateValidator
 {
     public bool ValidateTemplateModel(TemplateModel templateModel)
     {
-        // Überprüfe, ob jede ID im ProtocolModel eindeutig ist
+        // Every id may only exist once.
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (templateModel.Schema.SelectMany(schema => schema.Elements).Any(element => !ids.Add(element.ID)))
         {
-            return false; // Doppelte ID gefunden
+            return false;
         }
 
         if (!templateModel.NameFieldOfProtocol.FirstOrDefault().IsNullOrWhiteSpace())
         {
-            // Überprüfe, ob die IDs in NameFieldOfProtocol in den Elementen vorkommen
+            // NameFieldOfProtocol may only contain ids of existing fields.
             var idsInNameFieldOfProtocol = templateModel.NameFieldOfProtocol.TrueForAll(id =>
                 templateModel.Schema.SelectMany(schema => schema.Elements).Any(element =>
                     string.Equals(element.ID, id, StringComparison.OrdinalIgnoreCase)));
             if (!idsInNameFieldOfProtocol)
             {
-                return false; // ID in NameFieldOfProtocol nicht gefunden
+                return false;
             }
         }
 
-        // Überprüfe, ob der Type aus einer Liste von unterstützten Typen stammt
+        // Only supported types are allowed.
 
         var fieldClasses = GetAllFields.GetDynamicAllFieldClasses();
         var typesSupported = templateModel.Schema.SelectMany(schema => schema.Elements).All(element => fieldClasses.Exists(fieldClass => string.Equals(fieldClass.Name, element.Type, StringComparison.OrdinalIgnoreCase)));
         if (!typesSupported)
         {
-            // Konsolen Ausgabe: Typ wird nicht unterstützt
             Console.WriteLine("Type not supported");
         }
         return typesSupported &&
-               // Typ wird nicht unterstützt
-               // ! ValidateTemplate() jedes Feldes
                (from field in templateModel.Schema.SelectMany(schema => schema.Elements) let fieldClass = fieldClasses.First(fieldClass => string.Equals(fieldClass.Name, field.Type, StringComparison.OrdinalIgnoreCase)) select (Fields)Activator.CreateInstance(fieldClass.Type, field, null, false)!).All(instance => instance.ValidateTemplate());
     }
 }

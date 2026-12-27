@@ -6,7 +6,6 @@ namespace API.Tests.ApiValidator;
 
 public class UnitTestValidateAndSortProtocol
 {
-    // Load JSON string from file and assign it to JSON variable
     private readonly string _protocolValidJson = File.ReadAllText("../../../ApiValidator/Data/ProtocolValid.json");
     private readonly string _templateValidJson = File.ReadAllText("../../../ApiValidator/Data/TemplateValid.json");
     private readonly string _protocolValidUnsortedJson = File.ReadAllText("../../../ApiValidator/Data/ProtocolValidUnsorted.json");
@@ -49,21 +48,66 @@ public class UnitTestValidateAndSortProtocol
         {
             Assert.False(true);
         }
-        // templateModel Small sortieren
         var resultSmall = ValidateAndSortProtocol.SortProtocolModel(protocolModelSmallUnsorted, templateModelSmall);
         var resultSmallJson = JsonConvert.SerializeObject(resultSmall);
-        protocolModelSmall.NameFieldOfProtocol = ["Test"];
+        protocolModelSmall.NameFieldOfProtocol = new List<string> { "Test" };
         protocolModelSmall.templateName = "testcase01";
         var protocolModelSmallJson = JsonConvert.SerializeObject(protocolModelSmall);
         Assert.Equal(protocolModelSmallJson, resultSmallJson);
 
-        // protocolModel sortieren
         var result = ValidateAndSortProtocol.SortProtocolModel(protocolModelUnsorted, templateModel);
         var resultJson = JsonConvert.SerializeObject(result);
-        protocolModel.NameFieldOfProtocol = ["Test", "Test"];
+        protocolModel.NameFieldOfProtocol = new List<string> { "Test", "Test" };
         protocolModel.templateName = "testcase01";
         var protocolModelJson = JsonConvert.SerializeObject(protocolModel);
         Assert.Equal(protocolModelJson, resultJson);
+    }
+
+    [Fact]
+    public void SortProtocolModel_ShouldFormatDateAndTimeNameFields_InsteadOfRawIsoValue()
+    {
+        // Date and time must be readable, like in the PDF.
+        var templateModel = new TemplateModel
+        {
+            Language = "de-de",
+            Name = "namefield-format-test",
+            NameFieldOfProtocol = new List<string> { "uid-date_1", "uid-time_1" },
+            Description = "",
+            GroupIds = new List<string>(),
+            Schema = new List<Schema>
+            {
+                new()
+                {
+                    Name = "Daten1",
+                    Elements = new List<Element>
+                    {
+                        new() { Name = "Datum", ID = "uid-date_1", Type = "Date" },
+                        new() { Name = "Uhrzeit", ID = "uid-time_1", Type = "Time" },
+                    }
+                }
+            }
+        };
+
+        var protocolModel = new ProtocolModel
+        {
+            Id = "namefield-format-test",
+            Schema = new List<FilledSchema>
+            {
+                new()
+                {
+                    Name = "Daten1",
+                    Elements = new List<FilledElements>
+                    {
+                        new() { ID = "uid-date_1", Value = new List<string?> { "2026-02-07" } },
+                        new() { ID = "uid-time_1", Value = new List<string?> { "14:32" } },
+                    }
+                }
+            }
+        };
+
+        var result = ValidateAndSortProtocol.SortProtocolModel(protocolModel, templateModel);
+
+        Assert.Equal(new List<string> { "07.02.2026", "14:32" }, result.NameFieldOfProtocol);
     }
 
     [Fact]
@@ -75,7 +119,6 @@ public class UnitTestValidateAndSortProtocol
         {
             Assert.False(true);
         }
-        // Set all elements to mandatory and empty
         for (var i = 0; i < protocolModel.Schema[0].Elements.Count; i++)
         {
             templateModel.Schema[0].Elements[i].Mandatory = true;
@@ -83,14 +126,11 @@ public class UnitTestValidateAndSortProtocol
         }
         var result = ValidateAndSortProtocol.ValidateAndSortProtocolModel(protocolModel, templateModel);
         Assert.False(result);
-        //Check marked as draft
         protocolModel.markAsDraft = true;
         result = ValidateAndSortProtocol.ValidateAndSortProtocolModel(protocolModel, templateModel);
         Assert.True(result);
-        //Check deactivate mandatory
         protocolModel.markAsDraft = false;
 
-        // Set all elements to mandatory and filled
         foreach (var t in templateModel.Schema[0].Elements)
         {
             t.AbleToDeactivateMandatory = true;

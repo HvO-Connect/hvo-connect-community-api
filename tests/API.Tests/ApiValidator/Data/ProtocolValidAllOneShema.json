@@ -49,7 +49,7 @@
             "{\"Type\": \"Firstname\", \"Value\": \"Max\"}",
             "{\"Type\": \"Lastname\", \"Value\": \"Mustermann\"}",
             "{\"Type\": \"Birthday\", \"Value\": \"1.1.2025\"}",
-            "{\"Type\": \"Gender\", \"Value\": \"D\"}"
+            "{\"Type\": \"Gender\", \"Value\": \"M\"}"
           ]
         },
         {
@@ -97,6 +97,12 @@
           ]
         },
         {
+          "ID": "uid-9_1726745257468",
+          "Value": [
+            "2025-01-15T14:30:00.000Z"
+          ]
+        },
+        {
           "ID": "uid-12_1726745257468",
           "Value": [
             "true"
@@ -106,6 +112,15 @@
           "ID": "uid-13_1726745257468",
           "Value": [
             "true"
+          ]
+        },
+        {
+          "ID": "uid-mts_1726745255473",
+          "Value": [
+            "{\"Timestamp\":\"2025-01-15T14:00:00Z\",\"Type\":\"Heartrate\",\"Value\":\"80\"}",
+            "{\"Timestamp\":\"2025-01-15T14:05:00Z\",\"Type\":\"Heartrate\",\"Value\":\"85\"}",
+            "{\"Timestamp\":\"2025-01-15T14:00:00Z\",\"Type\":\"SPO2\",\"Value\":\"98\"}",
+            "{\"Timestamp\":\"2025-01-15T14:05:00Z\",\"Type\":\"SPO2\",\"Value\":\"97\"}"
           ]
         },
         {

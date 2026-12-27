@@ -1,6 +1,5 @@
 using HVO.Domain;
 using HVO.Fields;
-using Quartz.Util;
 
 namespace API.Validator;
 
@@ -13,14 +12,14 @@ public static class ValidateAndSortProtocol
             Id = protocolModel.Id,
             version = protocolModel.version,
             markAsDraft = protocolModel.markAsDraft,
+            ClientProtocolId = protocolModel.ClientProtocolId,
             Schema = new List<FilledSchema>(),
             date = protocolModel.date,
             State = protocolModel.State,
         };
-        // Sortiere die Schema-Elemente von ProtocolModel basierend auf der Reihenfolge in templateModel
+        // Same order as in the template
         foreach (var schema in templateModel.Schema)
         {
-            // Sortire die shecma Elemente von ProtocolModel basierend auf der Reihenfolge in templateModel
             var protocolSchema = protocolModel.Schema.Find(s => string.Equals(s.Name, schema.Name, StringComparison.OrdinalIgnoreCase));
             if (protocolSchema == null)
             {
@@ -34,31 +33,72 @@ public static class ValidateAndSortProtocol
                 {
                     throw new ArgumentNullException("protocolSchema.Elements does not contain an element with the ID " + element.ID);
                 }
-                // Sortiere die Elemente von Schema von ProtocolModel basierend auf der Reihenfolge in Schema von TemplateModel
+                // The values of a Perfusor are sorted, so that the result is always the same.
+                if (string.Equals(element.Type, "Perfusor", StringComparison.OrdinalIgnoreCase) && protocolElement.Value != null && protocolElement.Value.Count > 1)
+                {
+                    try
+                    {
+                        var parsed = protocolElement.Value
+                            .Select(s =>
+                            {
+                                PerfusorEntry? pe = null;
+                                try { pe = System.Text.Json.JsonSerializer.Deserialize<PerfusorEntry>(s); } catch { }
+                                return new { Raw = s, Entry = pe };
+                            })
+                            .ToList();
+
+                        parsed = parsed
+                            .OrderBy(p => p.Entry?.Bolus == true) // Bolus last
+                            .ThenBy(p => p.Entry?.Bolus == true ? (p.Entry?.Start ?? DateTime.MaxValue) : (p.Entry?.Start ?? DateTime.MaxValue))
+                            .ToList();
+
+                        protocolElement.Value = parsed.Select(p => p.Raw).ToList();
+                    }
+                    catch { }
+                }
                 var templateElementIds = schema.Elements.ConvertAll(e => e.ID);
                 protocolSchema.Elements = protocolSchema.Elements.OrderBy(e => templateElementIds.IndexOf(e.ID)).ToList();
             }
             sortedProtocolModel.Schema.Add(protocolSchema);
         }
-        sortedProtocolModel.NameFieldOfProtocol ??= [];
-        if (!templateModel.NameFieldOfProtocol.FirstOrDefault().IsNullOrWhiteSpace())
+        sortedProtocolModel.NameFieldOfProtocol ??= new List<string>();
+        if (templateModel.NameFieldOfProtocol != null && !string.IsNullOrWhiteSpace(templateModel.NameFieldOfProtocol.FirstOrDefault() ?? string.Empty))
         {
-            // Erhalte alle ids die in NameFieldOfProtocol in TemplateModel vorkommen und suche die entsprechenden Elemente Values in ProtocolModel und füge sie in NameFieldOfProtocol in ProtocolModel ein
+            // Fills NameFieldOfProtocol with the values of the fields that the template names there.
             foreach (var id in templateModel.NameFieldOfProtocol)
             {
                 var element = protocolModel.Schema.SelectMany(s => s.Elements)
                     .FirstOrDefault(e => string.Equals(e.ID, id, StringComparison.OrdinalIgnoreCase));
-                if (element?.Value is null)
+                if (element?.Value is null || element.Value.Count == 0)
                 {
-                    throw new ArgumentNullException(
-                        "protocolModel.Schema does not contain an element with the ID " + id);
+                    sortedProtocolModel.NameFieldOfProtocol.Add(string.Empty);
                 }
-
-                sortedProtocolModel.NameFieldOfProtocol?.Add(element.Value.FirstOrDefault() ?? string.Empty);
+                else
+                {
+                    var templateElement = templateModel.Schema.SelectMany(s => s.Elements)
+                        .FirstOrDefault(e => string.Equals(e.ID, id, StringComparison.OrdinalIgnoreCase));
+                    sortedProtocolModel.NameFieldOfProtocol.Add(FormatNameFieldValue(templateElement?.Type, element.Value.FirstOrDefault()));
+                }
             }
         }
         sortedProtocolModel.templateName = templateModel.Name;
         return sortedProtocolModel;
+    }
+
+    private static string FormatNameFieldValue(string? elementType, string? rawValue)
+    {
+        if (rawValue.IsNullOrWhiteSpace())
+        {
+            return string.Empty;
+        }
+
+        return elementType switch
+        {
+            "Time" => LocalDateTimeParser.DisplayTime(rawValue),
+            "Date" => LocalDateTimeParser.DisplayDate(rawValue),
+            "DateTime" or "Timestamp" => LocalDateTimeParser.DisplayDateTime(rawValue),
+            _ => rawValue!,
+        };
     }
     public static bool ValidateAndSortProtocolModel(ProtocolModel protocolModel, TemplateModel templateModel)
     {
@@ -66,15 +106,16 @@ public static class ValidateAndSortProtocol
         {
             var sortProtocolModel = SortProtocolModel(protocolModel, templateModel);
 
-            // Validiere, ob die Schema-Elemente von ProtocolModel den Anforderungen von TemplateOwner entsprechen
-            // Überprüfe, ob die Anzahl der Schema-Elemente in ProtocolModel und TemplateModel übereinstimmt
+            // Drafts are not checked.
+            if (sortProtocolModel.markAsDraft == true)
+            {
+                return true;
+            }
             if (sortProtocolModel.Schema.Count != templateModel.Schema.Count)
             {
                 return false;
             }
-            //Erhalte alle Feldklassen
             var fieldClasses = GetAllFields.GetDynamicAllFieldClasses();
-            //finde für jedes Element in ProtocolModel das entsprechende Element in TemplateModel
             foreach (var schema in sortProtocolModel.Schema)
             {
                 var templateSchema = templateModel.Schema.Find(s => string.Equals(s.Name, schema.Name, StringComparison.OrdinalIgnoreCase));
@@ -82,12 +123,10 @@ public static class ValidateAndSortProtocol
                 {
                     return false;
                 }
-                // Überprüfe, ob die Anzahl der Elemente in Schema von ProtocolModel und TemplateModel übereinstimmt
                 if (schema.Elements.Count != templateSchema.Elements.Count)
                 {
                     return false;
                 }
-
                 foreach (var element in schema.Elements)
                 {
                     var templateElement = templateSchema.Elements.Find(e => string.Equals(e.ID, element.ID, StringComparison.OrdinalIgnoreCase));
@@ -95,16 +134,27 @@ public static class ValidateAndSortProtocol
                     {
                         return false;
                     }
-                    // Erhalt das Feld für das Element
                     var fieldClass = fieldClasses.First(fieldClass => string.Equals(fieldClass.Name, templateElement.Type, StringComparison.OrdinalIgnoreCase));
-                    // Erstelle eine Instanz des Feldes
                     var instance = (Fields)Activator.CreateInstance(fieldClass.Type, templateElement, element, sortProtocolModel.markAsDraft)!;
-                    // Überschreibe die protocolModel mit sortProtocolModel um die Änderungen zu speichern
-                    return instance.ValidateFilledElements();
+
+                    try
+                    {
+                        if (!instance.CheckMandeatory())
+                        {
+                            if (element.Value == null || element.Value.Count == 0 || element.Value.All(string.IsNullOrWhiteSpace))
+                            {
+                                continue;
+                            }
+                        }
+                    }
+                    catch { }
+
+                    if (!instance.ValidateFilledElements())
+                        return false;
                 }
             }
 
-            return false; // Alle Validierungen bestanden
+            return true;
         }
         catch (Exception e)
         {

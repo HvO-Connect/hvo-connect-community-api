@@ -1,106 +1,99 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
-
-    <PropertyGroup>
-        <TargetFramework>net9.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
-        <LangVersion>default</LangVersion>
-    </PropertyGroup>
-
-    <ItemGroup>
-      <None Include="..\..\..\..\.nuget\packages\questpdf\2024.3.10\LatoFont\Lato-Black.ttf">
-        <Link>LatoFont\Lato-Black.ttf</Link>
-      </None>
-      <None Include="..\..\..\..\.nuget\packages\questpdf\2024.3.10\LatoFont\Lato-BlackItalic.ttf">
-        <Link>LatoFont\Lato-BlackItalic.ttf</Link>
-      </None>
-      <None Include="..\..\..\..\.nuget\packages\questpdf\2024.3.10\LatoFont\Lato-Bold.ttf">
-        <Link>LatoFont\Lato-Bold.ttf</Link>
-      </None>
-      <None Include="..\..\..\..\.nuget\packages\questpdf\2024.3.10\LatoFont\Lato-BoldItalic.ttf">
-        <Link>LatoFont\Lato-BoldItalic.ttf</Link>
-      </None>
-      <None Include="..\..\..\..\.nuget\packages\questpdf\2024.3.10\LatoFont\Lato-ExtraBold.ttf">
-        <Link>LatoFont\Lato-ExtraBold.ttf</Link>
-      </None>
-      <None Include="..\..\..\..\.nuget\packages\questpdf\2024.3.10\LatoFont\Lato-ExtraBoldItalic.ttf">
-        <Link>LatoFont\Lato-ExtraBoldItalic.ttf</Link>
-      </None>
-      <None Include="..\..\..\..\.nuget\packages\questpdf\2024.3.10\LatoFont\Lato-ExtraLight.ttf">
-        <Link>LatoFont\Lato-ExtraLight.ttf</Link>
-      </None>
-      <None Include="..\..\..\..\.nuget\packages\questpdf\2024.3.10\LatoFont\Lato-ExtraLightItalic.ttf">
-        <Link>LatoFont\Lato-ExtraLightItalic.ttf</Link>
-      </None>
-      <None Include="..\..\..\..\.nuget\packages\questpdf\2024.3.10\LatoFont\Lato-Italic.ttf">
-        <Link>LatoFont\Lato-Italic.ttf</Link>
-      </None>
-      <None Include="..\..\..\..\.nuget\packages\questpdf\2024.3.10\LatoFont\Lato-Light.ttf">
-        <Link>LatoFont\Lato-Light.ttf</Link>
-      </None>
-      <None Include="..\..\..\..\.nuget\packages\questpdf\2024.3.10\LatoFont\Lato-LightItalic.ttf">
-        <Link>LatoFont\Lato-LightItalic.ttf</Link>
-      </None>
-      <None Include="..\..\..\..\.nuget\packages\questpdf\2024.3.10\LatoFont\Lato-Medium.ttf">
-        <Link>LatoFont\Lato-Medium.ttf</Link>
-      </None>
-      <None Include="..\..\..\..\.nuget\packages\questpdf\2024.3.10\LatoFont\Lato-MediumItalic.ttf">
-        <Link>LatoFont\Lato-MediumItalic.ttf</Link>
-      </None>
-      <None Include="..\..\..\..\.nuget\packages\questpdf\2024.3.10\LatoFont\Lato-Regular.ttf">
-        <Link>LatoFont\Lato-Regular.ttf</Link>
-      </None>
-      <None Include="..\..\..\..\.nuget\packages\questpdf\2024.3.10\LatoFont\Lato-SemiBold.ttf">
-        <Link>LatoFont\Lato-SemiBold.ttf</Link>
-      </None>
-      <None Include="..\..\..\..\.nuget\packages\questpdf\2024.3.10\LatoFont\Lato-SemiBoldItalic.ttf">
-        <Link>LatoFont\Lato-SemiBoldItalic.ttf</Link>
-      </None>
-      <None Include="..\..\..\..\.nuget\packages\questpdf\2024.3.10\LatoFont\Lato-Thin.ttf">
-        <Link>LatoFont\Lato-Thin.ttf</Link>
-      </None>
-      <None Include="..\..\..\..\.nuget\packages\questpdf\2024.3.10\LatoFont\Lato-ThinItalic.ttf">
-        <Link>LatoFont\Lato-ThinItalic.ttf</Link>
-      </None>
-      <None Include="..\..\..\..\.nuget\packages\questpdf\2024.3.10\LatoFont\OFL.txt">
-        <Link>LatoFont\OFL.txt</Link>
-      </None>
-    </ItemGroup>
-
-    <ItemGroup>
-      <PackageReference Include="PDFsharp" Version="6.2.1" />
-      <PackageReference Include="QuestPDF" Version="2024.12.3" />
-    </ItemGroup>
-
-    <ItemGroup>
-      <ProjectReference Include="..\HVO.Domain\HVO.Domain.csproj" />
-      <ProjectReference Include="..\HVO.Fields\HVO.Fields.csproj" />
-    </ItemGroup>
-
-    <ItemGroup>
-      <EmbeddedResource Update="Protocol.de-de.resx">
-        <Generator>ResXFileCodeGenerator</Generator>
-        <LastGenOutput>Protocol.de-De.Designer.cs</LastGenOutput>
-      </EmbeddedResource>
-      <EmbeddedResource Update="Protocol.de-de.resx">
-        <LastGenOutput>Protocol.de-de.Designer.cs</LastGenOutput>
-      </EmbeddedResource>
-      <EmbeddedResource Update="Protocol.resx">
-        <Generator>ResXFileCodeGenerator</Generator>
-        <LastGenOutput>Protocol.Designer.cs</LastGenOutput>
-      </EmbeddedResource>
-      <EmbeddedResource Update="Protocol.de.resx">
-        <Generator>ResXFileCodeGenerator</Generator>
-        <LastGenOutput>Protocol.de-de.Designer.cs</LastGenOutput>
-      </EmbeddedResource>
-    </ItemGroup>
-
-    <ItemGroup>
-      <Compile Update="Protocol.Designer.cs">
-        <DesignTime>True</DesignTime>
-        <AutoGen>True</AutoGen>
-        <DependentUpon>Protocol.resx</DependentUpon>
-      </Compile>
-    </ItemGroup>
-
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>default</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="..\..\..\..\.nuget\packages\questpdf\2026.7.2\LatoFont\Lato-Black.ttf">
+      <Link>LatoFont\Lato-Black.ttf</Link>
+    </None>
+    <None Include="..\..\..\..\.nuget\packages\questpdf\2026.7.2\LatoFont\Lato-BlackItalic.ttf">
+      <Link>LatoFont\Lato-BlackItalic.ttf</Link>
+    </None>
+    <None Include="..\..\..\..\.nuget\packages\questpdf\2026.7.2\LatoFont\Lato-Bold.ttf">
+      <Link>LatoFont\Lato-Bold.ttf</Link>
+    </None>
+    <None Include="..\..\..\..\.nuget\packages\questpdf\2026.7.2\LatoFont\Lato-BoldItalic.ttf">
+      <Link>LatoFont\Lato-BoldItalic.ttf</Link>
+    </None>
+    <None Include="..\..\..\..\.nuget\packages\questpdf\2026.7.2\LatoFont\Lato-ExtraBold.ttf">
+      <Link>LatoFont\Lato-ExtraBold.ttf</Link>
+    </None>
+    <None Include="..\..\..\..\.nuget\packages\questpdf\2026.7.2\LatoFont\Lato-ExtraBoldItalic.ttf">
+      <Link>LatoFont\Lato-ExtraBoldItalic.ttf</Link>
+    </None>
+    <None Include="..\..\..\..\.nuget\packages\questpdf\2026.7.2\LatoFont\Lato-ExtraLight.ttf">
+      <Link>LatoFont\Lato-ExtraLight.ttf</Link>
+    </None>
+    <None Include="..\..\..\..\.nuget\packages\questpdf\2026.7.2\LatoFont\Lato-ExtraLightItalic.ttf">
+      <Link>LatoFont\Lato-ExtraLightItalic.ttf</Link>
+    </None>
+    <None Include="..\..\..\..\.nuget\packages\questpdf\2026.7.2\LatoFont\Lato-Italic.ttf">
+      <Link>LatoFont\Lato-Italic.ttf</Link>
+    </None>
+    <None Include="..\..\..\..\.nuget\packages\questpdf\2026.7.2\LatoFont\Lato-Light.ttf">
+      <Link>LatoFont\Lato-Light.ttf</Link>
+    </None>
+    <None Include="..\..\..\..\.nuget\packages\questpdf\2026.7.2\LatoFont\Lato-LightItalic.ttf">
+      <Link>LatoFont\Lato-LightItalic.ttf</Link>
+    </None>
+    <None Include="..\..\..\..\.nuget\packages\questpdf\2026.7.2\LatoFont\Lato-Medium.ttf">
+      <Link>LatoFont\Lato-Medium.ttf</Link>
+    </None>
+    <None Include="..\..\..\..\.nuget\packages\questpdf\2026.7.2\LatoFont\Lato-MediumItalic.ttf">
+      <Link>LatoFont\Lato-MediumItalic.ttf</Link>
+    </None>
+    <None Include="..\..\..\..\.nuget\packages\questpdf\2026.7.2\LatoFont\Lato-Regular.ttf">
+      <Link>LatoFont\Lato-Regular.ttf</Link>
+    </None>
+    <None Include="..\..\..\..\.nuget\packages\questpdf\2026.7.2\LatoFont\Lato-SemiBold.ttf">
+      <Link>LatoFont\Lato-SemiBold.ttf</Link>
+    </None>
+    <None Include="..\..\..\..\.nuget\packages\questpdf\2026.7.2\LatoFont\Lato-SemiBoldItalic.ttf">
+      <Link>LatoFont\Lato-SemiBoldItalic.ttf</Link>
+    </None>
+    <None Include="..\..\..\..\.nuget\packages\questpdf\2026.7.2\LatoFont\Lato-Thin.ttf">
+      <Link>LatoFont\Lato-Thin.ttf</Link>
+    </None>
+    <None Include="..\..\..\..\.nuget\packages\questpdf\2026.7.2\LatoFont\Lato-ThinItalic.ttf">
+      <Link>LatoFont\Lato-ThinItalic.ttf</Link>
+    </None>
+    <None Include="..\..\..\..\.nuget\packages\questpdf\2026.7.2\LatoFont\OFL.txt">
+      <Link>LatoFont\OFL.txt</Link>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="PDFsharp" />
+    <PackageReference Include="QuestPDF" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\HVO.Domain\HVO.Domain.csproj" />
+    <ProjectReference Include="..\HVO.Fields\HVO.Fields.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Update="Protocol.de-de.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>Protocol.de-De.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Update="Protocol.de-de.resx">
+      <LastGenOutput>Protocol.de-de.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Update="Protocol.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>Protocol.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Update="Protocol.de.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>Protocol.de-de.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Update="Protocol.Designer.cs">
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Protocol.resx</DependentUpon>
+    </Compile>
+  </ItemGroup>
 </Project>

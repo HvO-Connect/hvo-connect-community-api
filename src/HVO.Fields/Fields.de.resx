@@ -1,0 +1,291 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true"/>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="INJURYMAP_FRONT" xml:space="preserve">
+    <value>Vorderseite</value>
+  </data>
+  <data name="INJURYMAP_BACK" xml:space="preserve">
+    <value>Rückseite</value>
+  </data>
+  <data name="INJURYMAP_DESCRIPTION" xml:space="preserve">
+    <value>Beschreibung</value>
+  </data>
+  <data name="INJURYMAP_IMAGE" xml:space="preserve">
+    <value>Bild</value>
+  </data>
+  <data name="MANDATORY_FIELD_DEACTIVATED_BY_RULESET" xml:space="preserve">
+    <value>Pflichtfeld durch Regel deaktiviert</value>
+  </data>
+  <data name="MANDATORY_FIELD_DEACTIVATED" xml:space="preserve">
+    <value>Pflichtfeld deaktiviert</value>
+  </data>
+  <data name="VOLUME_SUBSTANCE" xml:space="preserve">
+  <value>Substanz</value>
+  </data>
+  <data name="VOLUME_VOLUME" xml:space="preserve">
+    <value>Volumen</value>
+  </data>
+  <data name="VOLUME_RATE" xml:space="preserve">
+    <value>Rate</value>
+  </data>
+  <data name="VOLUME_CONCENTRATION" xml:space="preserve">
+    <value>Konzentration</value>
+  </data>
+  <data name="VOLUME_TIME_NOTE" xml:space="preserve">
+    <value>Zeit / Bemerkung</value>
+  </data>
+  <data name="VOLUME_TOTAL_IN" xml:space="preserve">
+    <value>Gesamtaufnahme</value>
+  </data>
+  <data name="VOLUME_TOTAL_OUT" xml:space="preserve">
+    <value>Gesamtabgabe</value>
+  </data>
+  <data name="ODOMETER_VEHICLE" xml:space="preserve">
+  <value>Fahrzeug</value>
+  </data>
+  <data name="ODOMETER_START" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="ODOMETER_END" xml:space="preserve">
+    <value>Ende</value>
+  </data>
+  <data name="ODOMETER_DRIVEN_KM" xml:space="preserve">
+    <value>Gefahrene km</value>
+  </data>
+  <data name="VEHICLETRIP_VEHICLE" xml:space="preserve">
+    <value>Fahrzeug</value>
+  </data>
+  <data name="VEHICLETRIP_USAGE_START" xml:space="preserve">
+    <value>Nutzung von</value>
+  </data>
+  <data name="VEHICLETRIP_USAGE_END" xml:space="preserve">
+    <value>Nutzung bis</value>
+  </data>
+  <data name="VEHICLETRIP_PURPOSE" xml:space="preserve">
+    <value>Zweck</value>
+  </data>
+  <data name="VEHICLETRIP_START" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="VEHICLETRIP_END" xml:space="preserve">
+    <value>Ende</value>
+  </data>
+  <data name="VEHICLETRIP_DRIVEN_KM" xml:space="preserve">
+    <value>Gefahrene km</value>
+  </data>
+  <data name="VEHICLETRIP_DRIVER" xml:space="preserve">
+    <value>Fahrer</value>
+  </data>
+  <data name="VEHICLETRIP_CODRIVER" xml:space="preserve">
+    <value>Beifahrer</value>
+  </data>
+  <data name="MULTIPLEHELPERHOURS_NAME" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="MULTIPLEHELPERHOURS_START" xml:space="preserve">
+    <value>Beginn</value>
+  </data>
+  <data name="MULTIPLEHELPERHOURS_END" xml:space="preserve">
+    <value>Ende</value>
+  </data>
+  <data name="STATUSTIMES_ALARMZEIT" xml:space="preserve">
+    <value>Alarmzeit</value>
+  </data>
+  <data name="STATUSTIMES_DATUM" xml:space="preserve">
+    <value>Datum</value>
+  </data>
+  <data name="STATUSTIMES_STATUS3" xml:space="preserve">
+    <value>Übernahme</value>
+  </data>
+  <data name="STATUSTIMES_STATUS4" xml:space="preserve">
+    <value>Einsatzort</value>
+  </data>
+  <data name="STATUSTIMES_STATUS7" xml:space="preserve">
+    <value>Transport</value>
+  </data>
+  <data name="STATUSTIMES_STATUS8" xml:space="preserve">
+    <value>Zielort</value>
+  </data>
+  <data name="STATUSTIMES_EINSATZENDE" xml:space="preserve">
+    <value>Einsatzende</value>
+  </data>
+  <data name="GCS_TIME" xml:space="preserve">
+    <value>Zeitpunkt</value>
+  </data>
+  <data name="GCS_EYE" xml:space="preserve">
+    <value>Augen</value>
+  </data>
+  <data name="GCS_VERBAL" xml:space="preserve">
+    <value>Verbal</value>
+  </data>
+  <data name="GCS_MOTOR" xml:space="preserve">
+    <value>Motorik</value>
+  </data>
+  <data name="GCS_TOTAL" xml:space="preserve">
+    <value>Summe</value>
+  </data>
+  <data name="GCS_LEGEND_NOT_ASSESSABLE" xml:space="preserve">
+    <value>Nicht beurteilbar (C = Augen geschlossen, T = intubiert/tracheotomiert)</value>
+  </data>
+  <data name="VENT_TIME" xml:space="preserve">
+    <value>Zeitpunkt</value>
+  </data>
+  <data name="VENT_MODE" xml:space="preserve">
+    <value>Modus</value>
+  </data>
+  <data name="VENT_AF" xml:space="preserve">
+    <value>AF</value>
+  </data>
+  <data name="VENT_PINSP" xml:space="preserve">
+    <value>Pinsp (absolut)</value>
+  </data>
+  <data name="VENT_DELTA_PINSP" xml:space="preserve">
+    <value>ΔPinsp (über PEEP)</value>
+  </data>
+  <data name="VENT_DELTA_PSUPP" xml:space="preserve">
+    <value>ΔPsupp (über PEEP)</value>
+  </data>
+  <data name="VENT_FLOW" xml:space="preserve">
+    <value>Flow</value>
+  </data>
+  <data name="VENT_AMPLITUDE" xml:space="preserve">
+    <value>Amplitude</value>
+  </data>
+  <data name="VASC_TYPE_PVC" xml:space="preserve"><value>Periphervenöser Zugang (PVK)</value></data>
+  <data name="VASC_TYPE_MIDLINE" xml:space="preserve"><value>Midline-Katheter</value></data>
+  <data name="VASC_TYPE_IO" xml:space="preserve"><value>Intraossärer Zugang</value></data>
+  <data name="VASC_TYPE_ARTERIAL" xml:space="preserve"><value>Arterieller Zugang</value></data>
+  <data name="VASC_TYPE_CVC" xml:space="preserve"><value>Zentralvenöser Katheter (ZVK)</value></data>
+  <data name="VASC_TYPE_PICC" xml:space="preserve"><value>PICC</value></data>
+  <data name="VASC_TYPE_DIALYSIS" xml:space="preserve"><value>Shaldon-/Dialysekatheter</value></data>
+  <data name="VASC_TYPE_PORT" xml:space="preserve"><value>Port</value></data>
+  <data name="VASC_TYPE_VENOUS_SHEATH" xml:space="preserve"><value>Schleuse venös / Rapid-Infusion-Katheter</value></data>
+  <data name="VASC_TYPE_ARTERIAL_SHEATH" xml:space="preserve"><value>Schleuse arteriell</value></data>
+  <data name="VASC_TYPE_UVC" xml:space="preserve"><value>Nabelvenenkatheter (UVC)</value></data>
+  <data name="VASC_TYPE_UAC" xml:space="preserve"><value>Nabelarterienkatheter (UAC)</value></data>
+  <data name="VASC_LOC_DORSAL_HAND" xml:space="preserve"><value>Handrücken</value></data>
+  <data name="VASC_LOC_FOREARM" xml:space="preserve"><value>Unterarm</value></data>
+  <data name="VASC_LOC_ANTECUBITAL" xml:space="preserve"><value>Ellenbeuge</value></data>
+  <data name="VASC_LOC_UPPER_ARM" xml:space="preserve"><value>Oberarm</value></data>
+  <data name="VASC_LOC_DORSAL_FOOT" xml:space="preserve"><value>Fußrücken</value></data>
+  <data name="VASC_LOC_GREAT_SAPHENOUS_VEIN" xml:space="preserve"><value>V. saphena magna</value></data>
+  <data name="VASC_LOC_EXTERNAL_JUGULAR_VEIN" xml:space="preserve"><value>V. jugularis externa</value></data>
+  <data name="VASC_LOC_SCALP_VEIN" xml:space="preserve"><value>Kopfvene</value></data>
+  <data name="VASC_LOC_BASILIC_VEIN" xml:space="preserve"><value>V. basilica</value></data>
+  <data name="VASC_LOC_CEPHALIC_VEIN" xml:space="preserve"><value>V. cephalica</value></data>
+  <data name="VASC_LOC_BRACHIAL_VEIN" xml:space="preserve"><value>V. brachialis</value></data>
+  <data name="VASC_LOC_AXILLARY_VEIN" xml:space="preserve"><value>V. axillaris</value></data>
+  <data name="VASC_LOC_POPLITEAL_VEIN" xml:space="preserve"><value>V. poplitea</value></data>
+  <data name="VASC_LOC_INTERNAL_JUGULAR_VEIN" xml:space="preserve"><value>V. jugularis interna</value></data>
+  <data name="VASC_LOC_SUBCLAVIAN_VEIN" xml:space="preserve"><value>V. subclavia</value></data>
+  <data name="VASC_LOC_FEMORAL_VEIN" xml:space="preserve"><value>V. femoralis</value></data>
+  <data name="VASC_LOC_BRACHIOCEPHALIC_VEIN" xml:space="preserve"><value>V. brachiocephalica</value></data>
+  <data name="VASC_LOC_PROXIMAL_TIBIA" xml:space="preserve"><value>Proximale Tibia</value></data>
+  <data name="VASC_LOC_DISTAL_TIBIA" xml:space="preserve"><value>Distale Tibia</value></data>
+  <data name="VASC_LOC_PROXIMAL_HUMERUS" xml:space="preserve"><value>Proximaler Humerus</value></data>
+  <data name="VASC_LOC_DISTAL_FEMUR" xml:space="preserve"><value>Distaler Femur</value></data>
+  <data name="VASC_LOC_ILIAC_CREST" xml:space="preserve"><value>Beckenkamm</value></data>
+  <data name="VASC_LOC_STERNUM" xml:space="preserve"><value>Sternum</value></data>
+  <data name="VASC_LOC_RADIAL_ARTERY" xml:space="preserve"><value>A. radialis</value></data>
+  <data name="VASC_LOC_ULNAR_ARTERY" xml:space="preserve"><value>A. ulnaris</value></data>
+  <data name="VASC_LOC_BRACHIAL_ARTERY" xml:space="preserve"><value>A. brachialis</value></data>
+  <data name="VASC_LOC_AXILLARY_ARTERY" xml:space="preserve"><value>A. axillaris</value></data>
+  <data name="VASC_LOC_FEMORAL_ARTERY" xml:space="preserve"><value>A. femoralis</value></data>
+  <data name="VASC_LOC_DORSALIS_PEDIS_ARTERY" xml:space="preserve"><value>A. dorsalis pedis</value></data>
+  <data name="VASC_LOC_POSTERIOR_TIBIAL_ARTERY" xml:space="preserve"><value>A. tibialis posterior</value></data>
+  <data name="VASC_LOC_SUPERFICIAL_TEMPORAL_ARTERY" xml:space="preserve"><value>A. temporalis superficialis</value></data>
+  <data name="VASC_LOC_CHEST_WALL" xml:space="preserve"><value>Thoraxwand</value></data>
+  <data name="VASC_LOC_UMBILICUS" xml:space="preserve"><value>Nabel</value></data>
+  <data name="VASC_SIDE_LEFT" xml:space="preserve"><value>links</value></data>
+  <data name="VASC_SIDE_RIGHT" xml:space="preserve"><value>rechts</value></data>
+  <data name="VASC_COL_TYPE" xml:space="preserve"><value>Zugang</value></data>
+  <data name="VASC_COL_LOCATION" xml:space="preserve"><value>Lage</value></data>
+  <data name="VASC_COL_SIZE" xml:space="preserve"><value>Größe</value></data>
+  <data name="VASC_COL_LUMENS" xml:space="preserve"><value>Lumen</value></data>
+  <data name="VASC_COL_DEPTH" xml:space="preserve"><value>Einführtiefe</value></data>
+  <data name="VASC_COL_PLACED" xml:space="preserve"><value>Anlage</value></data>
+  <data name="VASC_COL_NOTES" xml:space="preserve"><value>Hinweise</value></data>
+  <data name="VASC_FUNCTIONING" xml:space="preserve"><value>funktionsfähig</value></data>
+  <data name="VASC_NOTE_CATECHOLAMINES" xml:space="preserve"><value>Katecholamine</value></data>
+  <data name="VASC_NOTE_IBP" xml:space="preserve"><value>Invasive Blutdruckmessung</value></data>
+  <data name="VASC_NOTE_PORT_NEEDLE" xml:space="preserve"><value>Portnadel liegt</value></data>
+  <data name="VASC_NOTE_POSITION_VERIFIED" xml:space="preserve"><value>Lage kontrolliert</value></data>
+  <data name="VASC_NOTE_LIMITED_ASEPSIS" xml:space="preserve"><value>Eingeschränkte Asepsis</value></data>
+  <data name="VASC_NOTE_MALFUNCTION" xml:space="preserve"><value>Funktioniert nicht</value></data>
+  <data name="VASC_NOTE_REMOVED" xml:space="preserve"><value>Entfernt/disloziert</value></data>
+  <data name="VASC_HINT_ADULTS_ONLY" xml:space="preserve"><value>Nur bei Erwachsenen</value></data>
+  <data name="BGA_PARAM_TEMPERATURE" xml:space="preserve"><value>Patiententemperatur</value></data>
+  <data name="BGA_PARAM_FIO2" xml:space="preserve"><value>FiO2</value></data>
+  <data name="BGA_PARAM_O2_FLOW" xml:space="preserve"><value>O2-Flow</value></data>
+  <data name="BGA_PARAM_PH" xml:space="preserve"><value>pH</value></data>
+  <data name="BGA_PARAM_PCO2" xml:space="preserve"><value>pCO2</value></data>
+  <data name="BGA_PARAM_PO2" xml:space="preserve"><value>pO2</value></data>
+  <data name="BGA_PARAM_HCO3" xml:space="preserve"><value>HCO3- (aktuell)</value></data>
+  <data name="BGA_PARAM_HCO3_STD" xml:space="preserve"><value>HCO3- (Standard)</value></data>
+  <data name="BGA_PARAM_TCO2" xml:space="preserve"><value>TCO2</value></data>
+  <data name="BGA_PARAM_BE_B" xml:space="preserve"><value>BE (Blut)</value></data>
+  <data name="BGA_PARAM_BE_ECF" xml:space="preserve"><value>BE (ecf)</value></data>
+  <data name="BGA_PARAM_ANION_GAP" xml:space="preserve"><value>Anionenlücke</value></data>
+  <data name="BGA_PARAM_SO2" xml:space="preserve"><value>sO2</value></data>
+  <data name="BGA_PARAM_O2HB" xml:space="preserve"><value>O2Hb</value></data>
+  <data name="BGA_PARAM_HHB" xml:space="preserve"><value>HHb</value></data>
+  <data name="BGA_PARAM_COHB" xml:space="preserve"><value>COHb</value></data>
+  <data name="BGA_PARAM_METHB" xml:space="preserve"><value>MetHb</value></data>
+  <data name="BGA_PARAM_HBF" xml:space="preserve"><value>HbF</value></data>
+  <data name="BGA_PARAM_HB" xml:space="preserve"><value>Hb</value></data>
+  <data name="BGA_PARAM_HCT" xml:space="preserve"><value>Hkt</value></data>
+  <data name="BGA_PARAM_NA" xml:space="preserve"><value>Na+</value></data>
+  <data name="BGA_PARAM_K" xml:space="preserve"><value>K+</value></data>
+  <data name="BGA_PARAM_CL" xml:space="preserve"><value>Cl-</value></data>
+  <data name="BGA_PARAM_ICA" xml:space="preserve"><value>Ca2+ (ionisiert)</value></data>
+  <data name="BGA_PARAM_GLUCOSE" xml:space="preserve"><value>Glukose</value></data>
+  <data name="BGA_PARAM_LACTATE" xml:space="preserve"><value>Laktat</value></data>
+  <data name="BGA_PARAM_BILIRUBIN" xml:space="preserve"><value>Bilirubin</value></data>
+  <data name="BGA_PARAM_CREATININE" xml:space="preserve"><value>Kreatinin</value></data>
+  <data name="BGA_PARAM_UREA" xml:space="preserve"><value>Harnstoff</value></data>
+  <data name="BGA_PARAM_BUN" xml:space="preserve"><value>BUN (Harnstoff-N)</value></data>
+  <data name="BGA_GROUP_CONTEXT" xml:space="preserve"><value>Abnahmebedingungen</value></data>
+  <data name="BGA_GROUP_ACID_BASE" xml:space="preserve"><value>Säure-Basen</value></data>
+  <data name="BGA_GROUP_OXIMETRY" xml:space="preserve"><value>Oxymetrie</value></data>
+  <data name="BGA_GROUP_ELECTROLYTES" xml:space="preserve"><value>Elektrolyte</value></data>
+  <data name="BGA_GROUP_METABOLITES" xml:space="preserve"><value>Stoffwechsel</value></data>
+  <data name="BGA_GROUP_RENAL" xml:space="preserve"><value>Niere</value></data>
+  <data name="BGA_SAMPLE_ARTERIAL" xml:space="preserve"><value>Arteriell</value></data>
+  <data name="BGA_SAMPLE_VENOUS" xml:space="preserve"><value>Venös</value></data>
+  <data name="BGA_SAMPLE_CAPILLARY" xml:space="preserve"><value>Kapillär</value></data>
+  <data name="BGA_SAMPLE_CENTRAL_VENOUS" xml:space="preserve"><value>Zentralvenös</value></data>
+  <data name="BGA_SAMPLE_MIXED_VENOUS" xml:space="preserve"><value>Gemischtvenös</value></data>
+  <data name="BGA_SAMPLE_UMBILICAL_ARTERIAL" xml:space="preserve"><value>Nabelschnur arteriell</value></data>
+  <data name="BGA_SAMPLE_UMBILICAL_VENOUS" xml:space="preserve"><value>Nabelschnur venös</value></data>
+  <data name="BGA_SAMPLE_ECMO_PRE_OXYGENATOR" xml:space="preserve"><value>ECMO vor Oxygenator</value></data>
+  <data name="BGA_SAMPLE_ECMO_POST_OXYGENATOR" xml:space="preserve"><value>ECMO nach Oxygenator</value></data>
+  <data name="BGA_O2_ROOM_AIR" xml:space="preserve"><value>Raumluft</value></data>
+  <data name="BGA_O2_NASAL_CANNULA" xml:space="preserve"><value>Nasenbrille</value></data>
+  <data name="BGA_O2_MASK" xml:space="preserve"><value>Maske</value></data>
+  <data name="BGA_O2_NON_REBREATHER" xml:space="preserve"><value>Reservoirmaske</value></data>
+  <data name="BGA_O2_HIGH_FLOW" xml:space="preserve"><value>High-Flow</value></data>
+  <data name="BGA_O2_NIV" xml:space="preserve"><value>NIV/CPAP</value></data>
+  <data name="BGA_O2_INVASIVE" xml:space="preserve"><value>Invasive Beatmung</value></data>
+  <data name="BGA_COL_TIME" xml:space="preserve"><value>Zeitpunkt</value></data>
+  <data name="BGA_COL_SAMPLE_TYPE" xml:space="preserve"><value>Probenart</value></data>
+  <data name="BGA_COL_OXYGEN_DELIVERY" xml:space="preserve"><value>O2-Gabe</value></data>
+  <data name="BGA_CORRECTED_SHORT" xml:space="preserve"><value>(korr.)</value></data>
+  <data name="BGA_LEGEND_CORRECTED" xml:space="preserve"><value>(korr.) = Werte auf Patiententemperatur korrigiert</value></data>
+  <data name="PERSONALDATA_GENDER_M" xml:space="preserve"><value>männlich</value></data>
+  <data name="PERSONALDATA_GENDER_W" xml:space="preserve"><value>weiblich</value></data>
+  <data name="PERSONALDATA_SELFPAYER_YES" xml:space="preserve"><value>ja</value></data>
+</root>

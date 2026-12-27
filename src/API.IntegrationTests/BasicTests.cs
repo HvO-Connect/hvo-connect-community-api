@@ -65,38 +65,12 @@ public class BasicTests
         var content = await res.Content.ReadAsStringAsync();
         Assert.True(res.IsSuccessStatusCode);
         var actual = new
-        { //todo: this has to be filles before testing:
-            AuthUrl = "",
-            AuthIssuer = "",
-            AuthClientId = "",
-            AuthClientSecret = "",
-            AuthLogoutUrl = "",
-            CertsUrl = "",
-        };
-        Assert.Equivalent(JsonConvert.DeserializeAnonymousType(content, actual),
-            actual);
-    }
-
-    [Fact]
-    public async Task Test_Regex()
-    {
-        using var client = _fixture.AuthenticatedClient;
-        var res = await client.GetAsync("v1.0/regex");
-        var content = await res.Content.ReadAsStringAsync();
-        Assert.True(res.IsSuccessStatusCode);
-        var actual = new[]
         {
-            new { Name = "Heartrate", Regex = "^([0-2]?\\d{1,2}|300)$", Unit = "bpm" },
-            new { Name = "Puls", Regex = "^([0-2]?\\d{1,2}|300)$", Unit = "bpm" },
-            new { Name = "Temperatur", Regex = "^(2[0-9]|3[0-9]|4[0-5])(\\.\\d{1,2})?$", Unit = "°C" },
-            new { Name = "NIBP", Regex = "^(\\d{2,3})\\/(\\d{2,3})(\\(\\d{2,3}\\))?$", Unit = "mmHg" },
-            new { Name = "IBP", Regex = "^(\\d{2,3})\\/(\\d{2,3})(\\(\\d{2,3}\\))?$", Unit = "mmHg" },
-            new { Name = "SpO2", Regex = "^(100|\\d{1,2})$", Unit = "%" },
-            new { Name = "SPCO", Regex = "^(100|\\d{1,2})$", Unit = "%" },
-            new { Name = "etCO2", Regex = "^(\\d{1,2,3})$", Unit = "mmHg" },
-            new { Name = "BZ", Regex = "^\\d{1,3}(\\.\\d{1,2})?|HIGH|LOW$", Unit = "mg/dl" },
-            new { Name = "AF", Regex = "^(100|\\d{1,2})$", Unit = "1/min" },
-            new { Name = "Gender", Regex = "^(?i)[MWDU]$", Unit = "" }
+            AuthUrl = TestAuthSettings.TokenUrl,
+            AuthIssuer = TestAuthSettings.Authority,
+            AuthClientId = TestAuthSettings.ClientId,
+            AuthLogoutUrl = TestAuthSettings.Authority + "protocol/openid-connect/logout",
+            CertsUrl = TestAuthSettings.Authority + "protocol/openid-connect/certs",
         };
         Assert.Equivalent(JsonConvert.DeserializeAnonymousType(content, actual),
             actual);

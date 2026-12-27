@@ -1,3 +1,4 @@
+using System.Globalization;
 using API.Data;
 using FS.Keycloak.RestApiClient.Api;
 using FS.Keycloak.RestApiClient.Authentication.Client;
@@ -7,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Quartz;
 
 namespace API.Jobs;
-
+[DisallowConcurrentExecution]
 public class KeyCloakDataMigrationJob : IJob
 {
     private readonly ILogger<KeyCloakDataMigrationJob> _logger;
@@ -24,7 +25,7 @@ public class KeyCloakDataMigrationJob : IJob
         _authenticationHttpClient = authenticationHttpClient;
     }
 
-    public async Task Execute(IJobExecutionContext context)
+    public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken)
     {
         _logger.LogInformation("Starting MigrateUsersJob");
 
@@ -34,23 +35,26 @@ public class KeyCloakDataMigrationJob : IJob
         var usersApi = ApiClientFactory.Create<UsersApi>(_authenticationHttpClient);
         var roleMapperApi = ApiClientFactory.Create<RoleMapperApi>(_authenticationHttpClient);
 
-        var users = await usersApi.GetUsersAsync(realm, briefRepresentation: true,
-            cancellationToken: context.CancellationToken);
+        var users = await FetchAllUsersAsync(usersApi, realm, _logger, cancellationToken);
 
         var usersWithRoles = new List<Tuple<UserRepresentation, MappingsRepresentation>>();
         usersWithRoles.EnsureCapacity(users.Count);
 
         foreach (var user in users)
         {
-            var roleMappingData =
-                await roleMapperApi.GetUsersRoleMappingsByUserIdAsync(realm, user.Id, context.CancellationToken);
+            var roleMappingData = await ExecuteWithRetryAsync(
+                () => roleMapperApi.GetUsersRoleMappingsByUserIdAsync(realm, user.Id, cancellationToken),
+                "role mappings for user " + user.Id,
+                _logger,
+                cancellationToken);
             usersWithRoles.Add(new Tuple<UserRepresentation, MappingsRepresentation>(user, roleMappingData));
         }
 
         var groupEntities = new List<GroupEntity>();
         var userEntities = new List<UserEntity>();
 
-        usersWithRoles.AsParallel().ForAll(tuple =>
+        // One after the other, because the lists are not thread-safe.
+        foreach (var tuple in usersWithRoles)
         {
             var (user, role) = tuple;
 
@@ -66,10 +70,11 @@ public class KeyCloakDataMigrationJob : IJob
             };
             userEntities.Add(userEntity);
 
-            role.RealmMappings.AsParallel().ForAll(roleRepresentation =>
+            // Keycloak sends null if a user has no realm role.
+            foreach (var roleRepresentation in role?.RealmMappings ?? Enumerable.Empty<RoleRepresentation>())
             {
                 if (groupEntities.Exists(x => x.Id == new Guid(roleRepresentation.Id)))
-                    return;
+                    continue;
                 var groupEntity = new GroupEntity
                 {
                     Id = new Guid(roleRepresentation.Id),
@@ -79,8 +84,8 @@ public class KeyCloakDataMigrationJob : IJob
                 };
                 groupEntity.Members.Add(userEntity);
                 groupEntities.Add(groupEntity);
-            });
-        });
+            }
+        }
 
         groupEntities = groupEntities.DistinctBy(x => x.AuthProviderUserId).ToList();
         userEntities = userEntities.DistinctBy(x => x.AuthProviderUserId).ToList();
@@ -90,7 +95,7 @@ public class KeyCloakDataMigrationJob : IJob
         {
             var entity = await _dbContext.GroupEntities.AsNoTracking().Include(groupEntity => groupEntity.Members)
                 .AsSplitQuery().SingleOrDefaultAsync(x => x.Id == groupEntity.Id,
-                    cancellationToken: context.CancellationToken);
+                    cancellationToken: cancellationToken);
 
             if (entity == null)
             {
@@ -98,7 +103,6 @@ public class KeyCloakDataMigrationJob : IJob
             }
 
             groupEntities.Remove(groupEntity);
-            // Values that are not allowed to be changed manually
             groupEntity.CreatedAt = entity.CreatedAt;
             groupEntity.UpdatedAt = entity.UpdatedAt;
 
@@ -116,8 +120,10 @@ public class KeyCloakDataMigrationJob : IJob
         var toBeUpdatedUserEntities = new List<UserEntity>();
         foreach (var userEntity in userEntities.ToList())
         {
-            var entity = await _dbContext.UserEntities.AsNoTracking().SingleOrDefaultAsync(x => x.Id == userEntity.Id,
-                cancellationToken: context.CancellationToken);
+            // Also finds users who were marked as removed. Otherwise a returning user would be created a second time.
+            var entity = await _dbContext.UserEntities.AsNoTracking().IgnoreQueryFilters()
+                .SingleOrDefaultAsync(x => x.Id == userEntity.Id,
+                cancellationToken: cancellationToken);
 
             if (entity == null)
             {
@@ -125,9 +131,9 @@ public class KeyCloakDataMigrationJob : IJob
             }
 
             userEntities.Remove(userEntity);
-            // Values that are not allowed to be changed manually
             userEntity.CreatedAt = entity.CreatedAt;
             userEntity.UpdatedAt = entity.UpdatedAt;
+            // IsNotListedInAuthProviderAnymore is not copied, because the user is in Keycloak again.
 
             if (UserEntityEquals(entity, userEntity))
             {
@@ -139,6 +145,8 @@ public class KeyCloakDataMigrationJob : IJob
             toBeUpdatedUserEntities.Add(entity);
         }
 
+        await FlagUsersMissingFromKeycloakAsync(usersWithRoles, cancellationToken);
+
         _logger.LogInformation("A total of {Count} users and {Count2} groups need to be added", userEntities.Count,
             groupEntities.Count);
         _logger.LogInformation("A total of {Count} users and {Count2} groups need to be updated",
@@ -148,11 +156,11 @@ public class KeyCloakDataMigrationJob : IJob
         {
             case 0 when toBeUpdatedUserEntities.Count == 0:
                 return;
-            // Update UserEntities first, because they are referenced by GroupEntities
+            // Users first, because the groups refer to them.
             case > 0:
-                await _dbContext.UserEntities.AddRangeAsync(userEntities, context.CancellationToken);
+                await _dbContext.UserEntities.AddRangeAsync(userEntities, cancellationToken);
                 var defaultAppRole= await _dbContext.ApplicationRoles.SingleOrDefaultAsync(x => x.Name == "Default_ApplicationRole",
-                    cancellationToken: context.CancellationToken);
+                    cancellationToken: cancellationToken);
                 if (defaultAppRole == null)
                     break;
                 foreach (var userEntity in userEntities)
@@ -162,7 +170,7 @@ public class KeyCloakDataMigrationJob : IJob
 
         if (toBeUpdatedUserEntities.Count > 0)
             _dbContext.UserEntities.UpdateRange(toBeUpdatedUserEntities);
-        await _dbContext.SaveChangesAsync(context.CancellationToken);
+        await _dbContext.SaveChangesAsync(cancellationToken);
 
 
         switch (groupEntities.Count)
@@ -170,7 +178,7 @@ public class KeyCloakDataMigrationJob : IJob
             case 0 when toBeUpdatedGroupEntities.Count == 0:
                 return;
             case > 0:
-                await _dbContext.GroupEntities.AddRangeAsync(groupEntities, context.CancellationToken);
+                await _dbContext.GroupEntities.AddRangeAsync(groupEntities, cancellationToken);
                 break;
         }
 
@@ -178,9 +186,141 @@ public class KeyCloakDataMigrationJob : IJob
             _dbContext.GroupEntities.UpdateRange(toBeUpdatedGroupEntities);
 
 
-        await _dbContext.SaveChangesAsync(context.CancellationToken);
+        await _dbContext.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("Completing MigrateUsersJob");
+    }
+
+    // Loads all pages. Keycloak only returns 100 users by default, and all others would be marked as removed.
+    private static async Task<List<UserRepresentation>> FetchAllUsersAsync(
+        UsersApi usersApi,
+        string realm,
+        ILogger logger,
+        CancellationToken cancellationToken)
+    {
+        const int pageSize = 100;
+        var allUsers = new List<UserRepresentation>();
+        var first = 0;
+
+        while (true)
+        {
+            var page = await ExecuteWithRetryAsync(
+                () => usersApi.GetUsersAsync(
+                    realm,
+                    briefRepresentation: true,
+                    first: first,
+                    max: pageSize,
+                    cancellationToken: cancellationToken),
+                "user list page starting at " + first.ToString(CultureInfo.InvariantCulture),
+                logger,
+                cancellationToken);
+
+            allUsers.AddRange(page);
+
+            if (page.Count < pageSize)
+            {
+                break;
+            }
+
+            first += pageSize;
+        }
+
+        return allUsers;
+    }
+
+    // Tries again with longer pauses, because Keycloak can answer with errors while it starts. After the last
+    // attempt, the job waits for its next run.
+    private static async Task<T> ExecuteWithRetryAsync<T>(
+        Func<Task<T>> action,
+        string operationDescription,
+        ILogger logger,
+        CancellationToken cancellationToken)
+    {
+        const int maxAttempts = 6;
+
+        for (var attempt = 1; attempt <= maxAttempts; attempt++)
+        {
+            try
+            {
+                return await action().ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                if (attempt == maxAttempts)
+                {
+                    logger.LogError(ex,
+                        "Keycloak call ({Operation}) failed after {MaxAttempts} attempts.",
+                        operationDescription, maxAttempts);
+                    throw;
+                }
+
+                var delay = TimeSpan.FromSeconds(Math.Min(Math.Pow(2, attempt - 1) * 5, 60));
+                logger.LogWarning(ex,
+                    "Keycloak call ({Operation}) failed (attempt {Attempt}/{MaxAttempts}). Retrying in {Delay}...",
+                    operationDescription, attempt, maxAttempts, delay);
+                await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        throw new InvalidOperationException("Unreachable");
+    }
+
+    // Marks users who are no longer in Keycloak. They are hidden, not deleted.
+    internal async Task FlagUsersMissingFromKeycloakAsync(
+        List<Tuple<UserRepresentation, MappingsRepresentation>> usersWithRoles,
+        CancellationToken cancellationToken)
+    {
+        // An empty list is most likely an error, so nobody is marked.
+        if (usersWithRoles.Count == 0)
+        {
+            _logger.LogWarning(
+                "Keycloak returned an empty user list - skipping the flag reconciliation as a safety measure.");
+            return;
+        }
+
+        // The tracker must be cleared at the end. Otherwise the later update fails, because the same users are
+        // already tracked.
+        try
+        {
+            var currentKeycloakUserIds = usersWithRoles
+                .Select(tuple => new Guid(tuple.Item1.Id))
+                .ToHashSet();
+
+            var localKeycloakUsers = await _dbContext.UserEntities
+                .IgnoreQueryFilters()
+                .Where(x => x.AuthProvider == "keycloak")
+                .ToListAsync(cancellationToken);
+
+            var usersToFlag = localKeycloakUsers
+                .Where(x => !x.IsNotListedInAuthProviderAnymore && !currentKeycloakUserIds.Contains(x.Id))
+                .ToList();
+
+            if (usersToFlag.Count == 0)
+            {
+                return;
+            }
+
+            foreach (var user in usersToFlag)
+            {
+                user.IsNotListedInAuthProviderAnymore = true;
+            }
+
+            _logger.LogInformation(
+                "A total of {Count} local users are no longer present at Keycloak and will be flagged",
+                usersToFlag.Count);
+
+            // Removed users no longer need the key of the web app. If a user returns, a new key is created.
+            var flaggedUserIds = usersToFlag.Select(x => x.Id).ToList();
+            _dbContext.WebStorageKeys.RemoveRange(await _dbContext.WebStorageKeys
+                .Where(x => flaggedUserIds.Contains(x.UserId))
+                .ToListAsync(cancellationToken));
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+        finally
+        {
+            _dbContext.ChangeTracker.Clear();
+        }
     }
 
     private static bool UserEntityEquals(UserEntity entity1, UserEntity entity2)
@@ -191,6 +331,7 @@ public class KeyCloakDataMigrationJob : IJob
                    , StringComparison.Ordinal)
                && string.Equals(entity1.Name, entity2.Name, StringComparison.Ordinal)
                && entity1.Id == entity2.Id
+               && entity1.IsNotListedInAuthProviderAnymore == entity2.IsNotListedInAuthProviderAnymore
                && string.Equals(entity1.AuthProviderUserId, entity2.AuthProviderUserId
                    , StringComparison.Ordinal)
                && string.Equals(entity1.AuthProvider, entity2.AuthProvider,
