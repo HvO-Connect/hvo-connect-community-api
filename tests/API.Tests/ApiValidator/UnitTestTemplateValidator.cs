@@ -6,7 +6,6 @@ namespace API.Tests.ApiValidator;
 
 public class UnitTestTemplateValidator
 {
-    // Load JSON string from file and assign it to JSON variable
     readonly string JSON = File.ReadAllText("../../../ApiValidator/Data/TemplateValid.json");
     readonly string SmallJSON = File.ReadAllText("../../../ApiValidator/Data/TemplateSmallValid.json");
 
@@ -32,7 +31,6 @@ public class UnitTestTemplateValidator
     public void ShouldReturnFalse_WhenTemplateModelIsInvalid()
     {
         var templateModel = JsonConvert.DeserializeObject<TemplateModel>(JSON);
-        // Change the NameFieldOfProtocol to an invalid value
         templateModel.NameFieldOfProtocol = new List<string> { "test" };
         var templateValidator = new TemplateValidator();
         var result = templateValidator.ValidateTemplateModel(templateModel);

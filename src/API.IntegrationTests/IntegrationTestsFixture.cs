@@ -30,6 +30,8 @@ public class IntegrationTestsFixture : IAsyncLifetime
     public HttpClient Client =>
         this._hostBuilder.CreateClient();
 
+    public IServiceProvider Services => _hostBuilder?.Services ?? throw new InvalidOperationException("Test host not initialized. Call InitializeAsync()");
+
     public HttpClient AuthenticatedClient =>
         this.GetAuthenticatedClient().Result;
 
@@ -77,20 +79,22 @@ public class IntegrationTestsFixture : IAsyncLifetime
         Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
             request.ForPath($"{OpenSearchUri}/_cluster/health")
                 .ForStatusCodeMatching(statusCode => statusCode == HttpStatusCode.OK));
+
+        Environment.SetEnvironmentVariable("AUTH_PROVIDER_ID", "keycloak");
         Environment.SetEnvironmentVariable("ConnectionStrings__DefaultConnection", PostgresConnectionString);
         Environment.SetEnvironmentVariable("OpenSearch__Uri", OpenSearchUri.ToString());
 
         var hostBuilder = new WebApplicationFactory<Program>()
             .WithWebHostBuilder(builder =>
             {
-                builder.UseEnvironment("Testing"); // Use a separate environment
+                builder.UseEnvironment("Testing");
                 builder.UseSetting("DBConnectionString", this.PostgresConnectionString);
                 builder.UseSetting("OpenSearchUrl", this.OpenSearchUri);
-                //todo: this has to be filles before testing:
-                builder.UseSetting("ClientId", "");
-                builder.UseSetting("ClientSecret", "");
-                builder.UseSetting("Authority", "");
-                builder.UseSetting("KeycloakEndpoint","");
+                builder.UseSetting("AuthProviderId", "keycloak");
+                builder.UseSetting("ClientId", TestAuthSettings.ClientId);
+                builder.UseSetting("ClientSecret", TestAuthSettings.ClientSecretOrPlaceholder);
+                builder.UseSetting("Authority", TestAuthSettings.Authority);
+                builder.UseSetting("KeycloakEndpoint", TestAuthSettings.AdminUrl);
                 builder.UseSetting("MinioUrl", this.MinioUrl);
                 builder.UseSetting("MinioAccessKey", this.MinioAccessKey);
                 builder.UseSetting("MinioSecretKey", this.MinioSecretKey);
@@ -100,30 +104,66 @@ public class IntegrationTestsFixture : IAsyncLifetime
 
     public async Task<string?> GetAccessToken(CancellationToken cancellationToken = default)
     {
-        var parameters = new Dictionary<string, string>()
-        {//todo: this has to be filles before testing:
-            { "client_id", "" },
-            { "client_secret", "" },
+        var httpClientHandler = new HttpClientHandler
+        {
+            ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
+        };
+        var httpClient = new HttpClient(httpClientHandler);
+
+        // Attempt 1: password grant (for user tests)
+        var passwordParameters = new Dictionary<string, string>()
+        {
+            { "client_id", TestAuthSettings.ClientId },
+            { "client_secret", TestAuthSettings.ClientSecret },
             { "grant_type", "password" },
-            { "username", "" },
-            { "password", "" }
+            { "username", TestAuthSettings.Username },
+            { "password", TestAuthSettings.Password }
         };
 
-        var content = new FormUrlEncodedContent(parameters);
-        //todo: this url has to be changed before testing:
-        var response = await new HttpClient().PostAsync(
-                "https://hvo-auth.domain.de/realms/hvo/protocol/openid-connect/token", content,
-                cancellationToken);
+        var content = new FormUrlEncodedContent(passwordParameters);
+        var response = await httpClient.PostAsync(
+            TestAuthSettings.TokenUrl,
+            content,
+            cancellationToken);
+
         if (response.IsSuccessStatusCode)
         {
             var contentToken = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
             return JsonNode.Parse(contentToken)?["access_token"]?.ToString();
         }
-        else
+
+        // Attempt 2: client credentials (if the password grant fails)
+        var clientCredentialsParameters = new Dictionary<string, string>()
         {
-            var error = await response.Content.ReadAsStringAsync(cancellationToken);
-            throw new Exception($"Failed to obtain access token: {error}");
+            { "client_id", TestAuthSettings.ClientId },
+            { "client_secret", TestAuthSettings.ClientSecret },
+            { "grant_type", "client_credentials" }
+        };
+
+        var clientCredContent = new FormUrlEncodedContent(clientCredentialsParameters);
+        var clientCredResponse = await httpClient.PostAsync(
+            TestAuthSettings.TokenUrl,
+            clientCredContent,
+            cancellationToken);
+
+        if (clientCredResponse.IsSuccessStatusCode)
+        {
+            var contentToken = await clientCredResponse.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            return JsonNode.Parse(contentToken)?["access_token"]?.ToString();
         }
+
+        var passwordError = await response.Content.ReadAsStringAsync(cancellationToken);
+        var clientCredError = await clientCredResponse.Content.ReadAsStringAsync(cancellationToken);
+
+        var errorMessage = $"Failed to obtain access token from Keycloak using both authentication methods.\n\n" +
+                         $"Password Grant Error (Status: {response.StatusCode}):\n{passwordError}\n\n" +
+                         $"Client Credentials Grant Error (Status: {clientCredResponse.StatusCode}):\n{clientCredError}\n\n" +
+                         $"Please ensure:\n" +
+                         $"1. The Keycloak server at '{TestAuthSettings.Authority}' is accessible\n" +
+                         $"2. The test user exists and is fully configured (no pending actions)\n" +
+                         $"3. The client '{TestAuthSettings.ClientId}' is configured with the correct secret and grant types enabled\n" +
+                         $"4. The client has 'Direct Access Grants' and 'Service Accounts' enabled in Keycloak";
+        throw new InvalidOperationException(errorMessage);
     }
 
     public async Task DisposeAsync()
@@ -144,15 +184,21 @@ public class IntegrationTestsFixture : IAsyncLifetime
     public static IEnumerable<string> GetGroupIdsFromInfoJson(JsonDocument document)
     {
         var root = document.RootElement;
-        if ((!root.TryGetProperty("groups", out var groupsElement) || groupsElement.ValueKind != JsonValueKind.Array) &&
-            groupsElement.ValueKind != JsonValueKind.String)
+        if (!root.TryGetProperty("groups", out var groupsElement))
         {
-            yield return groupsElement.GetRawText();
+            yield break;
         }
 
-        foreach (var group in groupsElement.EnumerateArray())
+        if (groupsElement.ValueKind == JsonValueKind.Array)
         {
-            yield return group.ToString();
+            foreach (var group in groupsElement.EnumerateArray())
+            {
+                yield return group.ToString();
+            }
+        }
+        else if (groupsElement.ValueKind == JsonValueKind.String)
+        {
+            yield return groupsElement.GetString() ?? string.Empty;
         }
     }
 }

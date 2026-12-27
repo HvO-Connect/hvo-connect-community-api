@@ -1,6 +1,6 @@
 ﻿{
   "Name": "testcase01",
-  "GroupIds": ["/KV Boeblingen/OV Holzgerlingen-Altdorf"],
+  "GroupIds": ["/Kreisverband/Ortsverein"],
   "Description": "test01",
   "Language": "de-de",
   "ApprovalProcess": false,
@@ -161,6 +161,16 @@
           "Options": []
         },
         {
+          "Name": "Datum und Uhrzeit",
+          "ID": "uid-9_1726745257468",
+          "Type": "DateTime",
+          "Regex": "",
+          "Mandatory": true,
+          "AbleToDeactivateMandatory": false,
+          "OwnText": false,
+          "Options": []
+        },
+        {
           "Name": "YesNo",
           "ID": "uid-12_1726745257468",
           "Type": "YesNo",
@@ -176,6 +186,18 @@
           "Type": "Checkbox",
           "Options": [],
           "Mandatory": true
+        },
+        {
+          "Name": "Vitalwert-Verlauf",
+          "ID": "uid-mts_1726745255473",
+          "Type": "MeasurementTimeSeries",
+          "Mandatory": false,
+          "AbleToDeactivateMandatory": false,
+          "OwnText": false,
+          "Options": [
+            "{\"Name\":\"Herzfrequenz\",\"Type\":\"Heartrate\"}",
+            "{\"Name\":\"SPO2\",\"Type\":\"SPO2\"}"
+          ]
         },
         {
           "Name": "Measurement",

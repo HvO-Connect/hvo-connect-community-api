@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using HVO.Domain.Conditions;
 
 namespace HVO.Domain;
 
@@ -20,4 +21,8 @@ public class Element
     [JsonPropertyName("Options")] public List<string>? Options { get; set; }
 
     [JsonPropertyName("OwnText")] public bool? OwnText { get; set; }
+
+    [JsonPropertyName("Visibility")] public VisibilityRule? Visibility { get; set; }
+
+    [JsonPropertyName("MandatoryOffIf")] public ConditionGroup? MandatoryOffIf { get; set; }
 }

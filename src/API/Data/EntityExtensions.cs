@@ -19,7 +19,6 @@ public static class EntityExtensions
 
     public static IEnumerable<T> GetAllPermissions<T>(this IEntity entity, string group = "") where T: IPermission
     {
-        // ApplicationRoles
         if (group?.Length == 0)
         {
             return entity.GetAllPermissions<T>(Guid.Empty);
@@ -32,7 +31,6 @@ public static class EntityExtensions
     public static IEnumerable<T> GetAllPermissions<T>(this IEntity entity, Guid? groupID) where T: IPermission
     {
         var roles = new List<IRole<T>>();
-        // ApplicationRoles
         if (groupID == null || groupID == Guid.Empty)
         {
             roles.AddRange(entity.AppRoles.Cast<IRole<T>>() ?? []);
@@ -60,7 +58,6 @@ public static class EntityExtensions
 
     private static IEnumerable<IRole<T>> GetRoles<T>(this IEntity entity, Guid? groupID) where T: IPermission
     {
-        // ApplicationRoles
         if (groupID == null || groupID == Guid.Empty)
         {
             return entity.AppRoles.Cast<IRole<T>>() ?? [];
@@ -74,7 +71,6 @@ public static class EntityExtensions
     {
         var roles = entity.GetRoles<T>(groupID);
 
-        // Get permission from the earliest highest priority role
         return roles.Any(role => role.Permissions.Any(x => string.Equals(x.Identifier, permission, StringComparison.OrdinalIgnoreCase)));
     }
 

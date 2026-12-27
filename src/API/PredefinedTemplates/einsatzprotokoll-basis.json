@@ -1,0 +1,345 @@
+{
+  "id": "einsatzprotokoll-basis",
+  "version": 1,
+  "templateModel": {
+    "Name": "Einsatzerfassung",
+    "Description": "Einfaches Einsatzerfassungsprotokoll",
+    "Language": "de-de",
+    "ApprovalProcess": false,
+    "EditInExpertMode": false,
+    "GroupIds": [],
+    "NameFieldOfProtocol": [],
+    "Actions": [],
+    "Schema": [
+      {
+        "Name": "Protokollinformationen",
+        "Elements": [
+          {
+            "Name": "Patientenkontakt?",
+            "ID": "uid-1789643429558",
+            "Type": "YesNo",
+            "Regex": null,
+            "Mandatory": true,
+            "AbleToDeactivateMandatory": false,
+            "Options": [
+              "{\"Name\":\"Ja\",\"Type\":\"true\"}",
+              "{\"Name\":\"Nein\",\"Type\":\"false\"}"
+            ],
+            "OwnText": null
+          },
+          {
+            "Name": "Patient transportiert?",
+            "ID": "uid-1789643446129",
+            "Type": "YesNo",
+            "Regex": null,
+            "Mandatory": true,
+            "AbleToDeactivateMandatory": false,
+            "Options": [
+              "{\"Name\":\"Ja\",\"Type\":\"true\"}",
+              "{\"Name\":\"Nein\",\"Type\":\"false\"}"
+            ],
+            "OwnText": null
+          },
+          {
+            "Name": "Stornogrund",
+            "ID": "uid-1789643485263",
+            "Type": "Multiselect",
+            "Regex": null,
+            "Mandatory": true,
+            "AbleToDeactivateMandatory": false,
+            "Options": [
+              "Durch ILS abgebrochen",
+              "Patient nicht auffindbar",
+              "Patient lehnt ab (NA nachgefordert)"
+            ],
+            "OwnText": true
+          }
+        ],
+        "Ruleset": [
+          {
+            "ID": "ruleset-1789643595062000",
+            "TriggerFieldId": "uid-1789643429558",
+            "Condition": {
+              "Operator": "equals",
+              "Value": "false"
+            },
+            "Actions": [
+              {
+                "Type": "hideField",
+                "TargetFieldIds": [
+                  "uid-1789643446129"
+                ]
+              }
+            ]
+          },
+          {
+            "ID": "ruleset-1789643604418000",
+            "TriggerFieldId": "uid-1789643446129",
+            "Condition": {
+              "Operator": "equals",
+              "Value": "false"
+            },
+            "Actions": [
+              {
+                "Type": "showField",
+                "TargetFieldIds": [
+                  "uid-1789643485263"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "Name": "Einsatzdaten",
+        "Elements": [
+          {
+            "Name": "Einsatzinformationen",
+            "ID": "uid-1789643622619",
+            "Type": "AlarmAutofill",
+            "Regex": null,
+            "Mandatory": true,
+            "AbleToDeactivateMandatory": false,
+            "Options": [
+              "{\"Name\":\"Einsatznr.\",\"Type\":\"ID\"}"
+            ],
+            "OwnText": null
+          },
+          {
+            "Name": "Uhrzeiten",
+            "ID": "uid-1789807898144",
+            "Type": "StatusTimes",
+            "Regex": null,
+            "Mandatory": true,
+            "AbleToDeactivateMandatory": true,
+            "Options": [
+              "{\"Name\":\"Datum\",\"Type\":\"Datum\"}",
+              "{\"Name\":\"Alarmzeit\",\"Type\":\"Alarmzeit\"}"
+            ],
+            "OwnText": null
+          },
+          {
+            "Name": "Einsatzort gleich wie Patientenadresse",
+            "ID": "uid-1790174213897",
+            "Type": "Checkbox",
+            "Regex": null,
+            "Mandatory": false,
+            "AbleToDeactivateMandatory": false,
+            "Options": null,
+            "OwnText": null
+          },
+          {
+            "Name": "Einsatzort",
+            "ID": "uid-1790174116624",
+            "Type": "Address",
+            "Regex": null,
+            "Mandatory": true,
+            "AbleToDeactivateMandatory": true,
+            "Options": [
+              "{\"Name\":\"Straße\",\"Type\":\"Street\"}",
+              "{\"Name\":\"Hausnummer\",\"Type\":\"house number\"}",
+              "{\"Name\":\"Stadt\",\"Type\":\"City\"}",
+              "{\"Name\":\"Postleitzahl\",\"Type\":\"ZipCode\"}",
+              "{\"Name\":\"Land\",\"Type\":\"Country\"}"
+            ],
+            "OwnText": null
+          },
+          {
+            "Name": "Zielort gleich wie Patientenadresse",
+            "ID": "uid-1790174229425",
+            "Type": "Checkbox",
+            "Regex": null,
+            "Mandatory": false,
+            "AbleToDeactivateMandatory": false,
+            "Options": null,
+            "OwnText": null
+          },
+          {
+            "Name": "Zielort",
+            "ID": "uid-1790174158317",
+            "Type": "Address",
+            "Regex": null,
+            "Mandatory": true,
+            "AbleToDeactivateMandatory": true,
+            "Options": [
+              "{\"Name\":\"Straße\",\"Type\":\"Street\"}",
+              "{\"Name\":\"Hausnummer\",\"Type\":\"house number\"}",
+              "{\"Name\":\"Stadt\",\"Type\":\"City\"}",
+              "{\"Name\":\"Postleitzahl\",\"Type\":\"ZipCode\"}",
+              "{\"Name\":\"Land\",\"Type\":\"Country\"}"
+            ],
+            "OwnText": null
+          }
+        ],
+        "Ruleset": [
+          {
+            "ID": "ruleset-1790174271906000",
+            "TriggerFieldId": "uid-1790174213897",
+            "Condition": {
+              "Operator": "equals",
+              "Value": "true"
+            },
+            "Actions": [
+              {
+                "Type": "hideField",
+                "TargetFieldIds": [
+                  "uid-1790174116624"
+                ]
+              }
+            ]
+          },
+          {
+            "ID": "ruleset-1790174279997000",
+            "TriggerFieldId": "uid-1790174229425",
+            "Condition": {
+              "Operator": "equals",
+              "Value": "true"
+            },
+            "Actions": [
+              {
+                "Type": "hideField",
+                "TargetFieldIds": [
+                  "uid-1790174158317"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "Name": "Patientendaten",
+        "Elements": [
+          {
+            "Name": "Patient",
+            "ID": "uid-1789808057248",
+            "Type": "Personaldata",
+            "Regex": null,
+            "Mandatory": true,
+            "AbleToDeactivateMandatory": true,
+            "Options": [
+              "{\"Name\":\"Name\",\"Type\":\"Firstname\"}",
+              "{\"Name\":\"Nachname\",\"Type\":\"Lastname\"}",
+              "{\"Name\":\"Geboren am\",\"Type\":\"Birthday\"}"
+            ],
+            "OwnText": null
+          },
+          {
+            "Name": "Wohnort/Adresse",
+            "ID": "uid-1789808070480",
+            "Type": "Address",
+            "Regex": null,
+            "Mandatory": true,
+            "AbleToDeactivateMandatory": true,
+            "Options": [
+              "{\"Name\":\"Straße\",\"Type\":\"Street\"}",
+              "{\"Name\":\"Hausnummer\",\"Type\":\"house number\"}",
+              "{\"Name\":\"Stadt\",\"Type\":\"City\"}",
+              "{\"Name\":\"PLZ\",\"Type\":\"ZipCode\"}",
+              "{\"Name\":\"Land (optional)\",\"Type\":\"Country\"}"
+            ],
+            "OwnText": null
+          }
+        ],
+        "Ruleset": []
+      },
+      {
+        "Name": "Einsatzgeschehen",
+        "Elements": [
+          {
+            "Name": "Beim Eintreffen",
+            "ID": "uid-1790174841462",
+            "Type": "Text",
+            "Regex": "",
+            "Mandatory": false,
+            "AbleToDeactivateMandatory": false,
+            "Options": null,
+            "OwnText": null
+          },
+          {
+            "Name": "Verlauf",
+            "ID": "uid-1790174858337",
+            "Type": "Text",
+            "Regex": "",
+            "Mandatory": false,
+            "AbleToDeactivateMandatory": false,
+            "Options": null,
+            "OwnText": null
+          }
+        ],
+        "Ruleset": []
+      },
+      {
+        "Name": "Veraufs- und Verletzungsdaten",
+        "Elements": [
+          {
+            "Name": "Vitalparameter",
+            "ID": "uid-1790174692248",
+            "Type": "MeasurementTimeSeries",
+            "Regex": null,
+            "Mandatory": false,
+            "AbleToDeactivateMandatory": false,
+            "Options": [
+              "{\"Name\":\"Puls\",\"Type\":\"Puls\"}",
+              "{\"Name\":\"Herzfrequenz\",\"Type\":\"Heartrate\"}",
+              "{\"Name\":\"Sauerstoffsättigung (SPO2)\",\"Type\":\"SPO2\"}",
+              "{\"Name\":\"Nichtinvasiver Blutdruck (NIBP)\",\"Type\":\"NIBP\"}",
+              "{\"Name\":\"Temperatur\",\"Type\":\"Temperature\"}",
+              "{\"Name\":\"Blutzucker (BZ)\",\"Type\":\"BZ\"}",
+              "{\"Name\":\"Atemfrequenz (AF)\",\"Type\":\"AF\"}",
+              "{\"Name\":\"Kohlenmonoxid (SPCO)\",\"Type\":\"SPCO\"}",
+              "{\"Name\":\"Endtidal CO2 (etCO2)\",\"Type\":\"etCO2\"}"
+            ],
+            "OwnText": null
+          },
+          {
+            "Name": "Verletzungen",
+            "ID": "uid-1790174783199",
+            "Type": "InjuryMap",
+            "Regex": null,
+            "Mandatory": false,
+            "AbleToDeactivateMandatory": false,
+            "Options": null,
+            "OwnText": null
+          },
+          {
+            "Name": "Flüssigkeitsgabe",
+            "ID": "uid-1790174738273",
+            "Type": "VolumeIn",
+            "Regex": null,
+            "Mandatory": false,
+            "AbleToDeactivateMandatory": false,
+            "Options": null,
+            "OwnText": null
+          },
+          {
+            "Name": "Füssigkeitsverlust",
+            "ID": "uid-1790174748705",
+            "Type": "VolumeOut",
+            "Regex": null,
+            "Mandatory": false,
+            "AbleToDeactivateMandatory": false,
+            "Options": null,
+            "OwnText": null
+          }
+        ],
+        "Ruleset": []
+      },
+      {
+        "Name": "Abschluss",
+        "Elements": [
+          {
+            "Name": "Unterschrift Protokollführer",
+            "ID": "uid-1790175000365",
+            "Type": "Signature",
+            "Regex": null,
+            "Mandatory": true,
+            "AbleToDeactivateMandatory": false,
+            "Options": null,
+            "OwnText": null
+          }
+        ],
+        "Ruleset": []
+      }
+    ]
+  }
+}

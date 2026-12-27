@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace API.Data;
 
 public interface IPermission<T> : IPermission
@@ -23,6 +25,7 @@ public class ApplicationPermission : IPermission<ApplicationRole>
     public Guid Id { get; set; }
     public string Identifier { get; set; }
 
+    [JsonIgnore]
     public ApplicationRole OwnerRole { get; set; }
     public Guid OwnerRoleId { get; set; }
 }

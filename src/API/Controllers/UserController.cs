@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using API.Data;
 using API.Data.Mappers.GroupMapperDTOs;
+using API.Filters;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -12,6 +13,7 @@ namespace API.Controllers;
 [ApiController]
 [ApiVersion(1.0)]
 [Route("v{version:apiVersion}/user"), Authorize]
+[EncryptedRequest(Required = true)]
 public class UserController : ControllerBase
 {
     private readonly ILogger<UserController> _logger;
@@ -29,6 +31,7 @@ public class UserController : ControllerBase
     {
         try
         {
+            // The id of the user at the login server ("sub")
             var subjectGuid = this.User.FindFirst(ClaimTypes.NameIdentifier)
                 ?.Value;
 
@@ -62,7 +65,7 @@ public class UserController : ControllerBase
     [HttpGet("permissions/{groupID:guid}"), Authorize]
     public async Task<Results<Ok<IEnumerable<string>>, UnauthorizedHttpResult>> GetPermissionsForGroup(Guid groupID)
     {
-        var userId = HttpContext.GetLoggedInUserId();
+        var userId = HttpContext.GetLoggedInUserId(dbContext: _dbContext);
         var entity = await _dbContext.UserEntities.Cast<IEntity>()
             .Include(entity => entity.GroupRoles)
             .ThenInclude(groupRole => groupRole.Group)
@@ -123,7 +126,7 @@ public class UserController : ControllerBase
     [HttpGet("permissions"), Authorize]
     public async Task<Results<Ok<IEnumerable<string>>, UnauthorizedHttpResult>> GetPermissionsForSystem(Guid groupID)
     {
-        var userId = HttpContext.GetLoggedInUserId();
+        var userId = HttpContext.GetLoggedInUserId(dbContext: _dbContext);
 
         var appRoles = await _dbContext.ApplicationRoles
             .Include(x => x.Permissions)

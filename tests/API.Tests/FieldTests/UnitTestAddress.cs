@@ -1,3 +1,6 @@
+using QuestPDF.Fluent;
+using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
 using HVO.Domain;
 using HVO.Fields;
 
@@ -8,63 +11,49 @@ public class UnitTestAddress
     [Fact]
     public void ValidateTemplate_ShouldReturnTrue_WhenOptionsAreValid()
     {
-        // Arrange
         var element = new Element { Options = new List<string> { "{\"Name\":\"Straße\",\"Type\":\"Street\"}", "{\"Name\":\"Stadt\",\"Type\":\"City\"}", "{\"Name\":\"Postleitzahl\",\"Type\":\"ZipCode\"}", "{\"Name\":\"Land\",\"Type\":\"Country\"}", "{\"Name\":\"Hausnummer\",\"Type\":\"house number\"}", "{\"Name\":\"Zusatz\",\"Type\":\"Addition\"}" } };
         var addressField = new Address(element, null, false);
 
-        // Act
         var result = addressField.ValidateTemplate();
 
-        // Assert
         Assert.True(result);
     }
 
     [Fact]
     public void ValidateTemplate_ShouldReturnTrue_WhenOptionsAreValidButNotAll()
     {
-        // Arrange
         var element = new Element { Options = new List<string> { "{\"Name\":\"Straße\",\"Type\":\"Street\"}", "{\"Name\":\"Stadt\",\"Type\":\"City\"}", "{\"Name\":\"Postleitzahl\",\"Type\":\"ZipCode\"}", "{\"Name\":\"Hausnummer\",\"Type\":\"house number\"}" } };
         var addressField = new Address(element, null, false);
 
-        // Act
         var result = addressField.ValidateTemplate();
 
-        // Assert
         Assert.True(result);
     }
     [Fact]
     public void ValidateTemplate_ShouldReturnFalse_WhenOptionsAreNull()
     {
-        // Arrange
         var element = new Element { Options = null };
         var addressField = new Address(element, null, false);
 
-        // Act
         var result = addressField.ValidateTemplate();
 
-        // Assert
         Assert.False(result);
     }
     [Fact]
     public void ValidateTemplate_ShouldReturnFalse_WhenOptionsAreInvalid()
     {
-        // Arrange
         var element = new Element { Options = new List<string> { "InvalidOption" } };
         var addressField = new Address(element, null, false);
 
-        // Act
         var result = addressField.ValidateTemplate();
 
-        // Assert
         Assert.False(result);
 
-        // To Many Options
         var toManyOptionselement = new Element { Options = new List<string> { "{\"Name\":\"Straße\",\"Type\":\"Street\"}", "{\"Name\":\"Stadt\",\"Type\":\"City\"}", "{\"Name\":\"Postleitzahl\",\"Type\":\"ZipCode\"}", "{\"Name\":\"Land\",\"Type\":\"Country\"}", "{\"Name\":\"Hausnummer\",\"Type\":\"house number\"}", "{\"Name\":\"Hausnummer\",\"Type\":\"house number\"}", "{\"Name\":\"Hausnummer\",\"Type\":\"house number\"}", "{\"Name\":\"Zusatz\",\"Type\":\"Addition\"}" } };
         var toManyAddressField = new Address(toManyOptionselement, null, false);
         var toManyResult = toManyAddressField.ValidateTemplate();
         Assert.False(toManyResult);
 
-        // False Options
         var falseOptionselement = new Element { Options = new List<string> { "{\"Name\":\"Straße\",\"Type\":\"Street\"}", "{\"Name\":\"Stadt\",\"Type\":\"Affe\"}", "{\"Name\":\"Postleitzahl\",\"Type\":\"ZipCode\"}", "{\"Name\":\"Land\",\"Type\":\"Country\"}", "{\"Name\":\"Hausnummer\",\"Type\":\"house number\"}", "{\"Name\":\"Zusatz\",\"Type\":\"Addition\"}", "{\"Name\":\"Zusatz\",\"Type\":\"Addition\"}" } };
         var falseOptionsAddressField = new Address(falseOptionselement, null, false);
         var falseOptionsResult = falseOptionsAddressField.ValidateTemplate();
@@ -73,15 +62,12 @@ public class UnitTestAddress
     [Fact]
     public void ShouldReturnTrue_WhenFilledElementIsValid()
     {
-        // Arrange
         var element = new Element { Options = new List<string> { "{\"Name\":\"Straße\",\"Type\":\"Street\"}", "{\"Name\":\"Stadt\",\"Type\":\"City\"}", "{\"Name\":\"Postleitzahl\",\"Type\":\"ZipCode\"}", "{\"Name\":\"Land\",\"Type\":\"Country\"}", "{\"Name\":\"Hausnummer\",\"Type\":\"house number\"}", "{\"Name\":\"Zusatz\",\"Type\":\"Addition\"}" } };
         var filledElement = new FilledElements { Value = new List<string> { "{\"Type\":\"Street\",\"Value\":\"Musterstraße\"}", "{\"Type\":\"City\",\"Value\":\"Musterstadt\"}", "{\"Type\":\"ZipCode\",\"Value\":\"12345\"}", "{\"Type\":\"Country\",\"Value\":\"Deutschland\"}", "{\"Type\":\"house number\",\"Value\":\"1\"}", "{\"Type\":\"Addition\",\"Value\":\"a\"}" } };
         var addressField = new Address(element, filledElement, false);
 
-        // Act
         var result = addressField.ValidateFilledElements();
 
-        // Assert
         Assert.True(result);
     }
 
@@ -117,5 +103,73 @@ public class UnitTestAddress
         var addressFieldFilledElementEmptyValue = new Address(element, filledElementEmptyValue, false);
         var addressFilledElementEmptyValueResult = addressFieldFilledElementEmptyValue.ValidateFilledElements();
         Assert.False(addressFilledElementEmptyValueResult);
+    }
+
+    private static Element MandatoryStreetCityTemplate() => new()
+    {
+        Name = "Zielort",
+        Mandatory = true,
+        Options = ["{\"Name\":\"Straße\",\"Type\":\"Street\"}", "{\"Name\":\"Stadt\",\"Type\":\"City\"}", "{\"Name\":\"Land\",\"Type\":\"Country\"}"]
+    };
+
+    private static bool IsValidAddress(params string[] values) =>
+        new Address(MandatoryStreetCityTemplate(), new FilledElements { Value = values.Cast<string?>().ToList() }, false).ValidateFilledElements();
+
+    [Fact]
+    public void Name_IsAcceptedWithoutTemplateOption()
+    {
+        Assert.True(IsValidAddress(
+            "{\"Type\":\"Name\",\"Value\":\"Klinikum Musterstadt\"}",
+            "{\"Type\":\"Street\",\"Value\":\"Musterstraße\"}", "{\"Type\":\"City\",\"Value\":\"Musterstadt\"}", "{\"Type\":\"Country\",\"Value\":\"\"}"));
+    }
+
+    [Fact]
+    public void Name_IsOptional_EvenInAMandatoryField()
+    {
+        // Addresses entered by hand have no name.
+        Assert.True(IsValidAddress(
+            "{\"Type\":\"Street\",\"Value\":\"Musterstraße\"}", "{\"Type\":\"City\",\"Value\":\"Musterstadt\"}", "{\"Type\":\"Country\",\"Value\":\"\"}"));
+        Assert.True(IsValidAddress(
+            "{\"Type\":\"Name\",\"Value\":\"\"}",
+            "{\"Type\":\"Street\",\"Value\":\"Musterstraße\"}", "{\"Type\":\"City\",\"Value\":\"Musterstadt\"}", "{\"Type\":\"Country\",\"Value\":\"\"}"));
+    }
+
+    [Fact]
+    public void Name_DoesNotReplaceRequiredValues()
+    {
+        Assert.False(IsValidAddress(
+            "{\"Type\":\"Name\",\"Value\":\"Klinikum Musterstadt\"}",
+            "{\"Type\":\"Street\",\"Value\":\"\"}", "{\"Type\":\"City\",\"Value\":\"Musterstadt\"}", "{\"Type\":\"Country\",\"Value\":\"\"}"));
+    }
+
+    [Fact]
+    public void Name_MaySendOnlyOnce()
+    {
+        Assert.False(IsValidAddress(
+            "{\"Type\":\"Name\",\"Value\":\"A\"}", "{\"Type\":\"Name\",\"Value\":\"B\"}",
+            "{\"Type\":\"Street\",\"Value\":\"Musterstraße\"}", "{\"Type\":\"City\",\"Value\":\"Musterstadt\"}", "{\"Type\":\"Country\",\"Value\":\"\"}"));
+    }
+
+    [Fact]
+    public void Name_IsNotATemplateOption()
+    {
+        var element = new Element { Options = ["{\"Name\":\"Name\",\"Type\":\"Name\"}", "{\"Name\":\"Straße\",\"Type\":\"Street\"}"] };
+        Assert.False(new Address(element, null, false).ValidateTemplate());
+    }
+
+    [Fact]
+    public void Compose_RendersNameAboveTheAddress()
+    {
+        QuestPDF.Settings.License = LicenseType.Community;
+        var field = new Address(MandatoryStreetCityTemplate(), new FilledElements
+        {
+            Value = ["{\"Type\":\"Name\",\"Value\":\"Klinikum Musterstadt\"}", "{\"Type\":\"Street\",\"Value\":\"Musterstraße\"}",
+                "{\"Type\":\"City\",\"Value\":\"Musterstadt\"}", "{\"Type\":\"Country\",\"Value\":\"\"}"]
+        }, false);
+
+        var pdf = Document.Create(doc => doc.Page(page => page.Content().Element(c => field.Compose(c, Colors.Black))))
+            .GeneratePdf();
+
+        Assert.NotEmpty(pdf);
     }
 }

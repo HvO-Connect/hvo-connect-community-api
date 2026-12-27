@@ -1,5 +1,4 @@
 using HVO.Domain;
-using Quartz.Util;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -44,20 +43,11 @@ public class YesNo(Element element, FilledElements? filledElement, bool? draft) 
         bool.TryParse(options[0].Type, out var result1);
         bool.TryParse(options[1].Type, out var result2);
         var value = boolValue == result1 ? options[0].Name : boolValue == result2 ? options[1].Name : " ";
-        container.Column(column =>
-        {
-            column.Item()
-                .Row(row =>
-                {
-                    row.Spacing(5);
-                    row.RelativeItem().Text(element.Name).Bold().FontColor(color);
-                    row.RelativeItem(2)
-                        .Border((float)0.5)
-                        .BorderColor(color)
-                        .ShrinkVertical()
-                        .Padding(3)
-                        .Text(value).FontColor(color);
-                });
-        });
+        ComposeLabelAbove(container, color, body =>
+            body.Border((float)0.5)
+                .BorderColor(color)
+                .ShrinkVertical()
+                .Padding(3)
+                .Text(value).FontColor(color));
     }
 }

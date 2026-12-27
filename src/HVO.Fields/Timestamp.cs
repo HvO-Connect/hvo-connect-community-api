@@ -1,5 +1,4 @@
 using HVO.Domain;
-using Quartz.Util;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -28,30 +27,20 @@ public class Timestamp(Element element, FilledElements? filledElement, bool? dra
         {
             return !CheckMandeatory();
         }
-        //Check if the value is a valid time by parsing it
-        return DateTime.TryParse(filledElement.Value.FirstOrDefault(), out var timeStamp) && timeStamp != DateTime.MinValue;
+        return LocalDateTimeParser.IsAcceptedValue(filledElement.Value.FirstOrDefault());
     }
 
     public override void Compose(IContainer container, Color color)
     {
         if (filledElement is { Value: not null })
         {
-            DateTime.TryParse(filledElement.Value.FirstOrDefault(), out var time);
-            container.Column(column =>
-            {
-                column.Item()
-                    .Row(row =>
-                    {
-                        row.Spacing(5);
-                        row.RelativeItem().Text(element.Name).Bold().FontColor(color);
-                        row.RelativeItem(2)
-                            .Border((float)0.5)
-                            .BorderColor(Colors.Black)
-                            .ShrinkVertical()
-                            .Padding(3)
-                            .Text(time.ToString("dd.MM.yyyy HH:mm")).FontColor(color);
-                    });
-            });
+            var display = LocalDateTimeParser.DisplayDateTime(filledElement.Value.FirstOrDefault());
+            ComposeLabelAbove(container, color, body =>
+                body.Border((float)0.5)
+                    .BorderColor(Colors.Black)
+                    .ShrinkVertical()
+                    .Padding(3)
+                    .Text(display).FontColor(color));
         }
     }
 }

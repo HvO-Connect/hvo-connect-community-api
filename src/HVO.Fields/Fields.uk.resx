@@ -1,0 +1,291 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true"/>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="INJURYMAP_FRONT" xml:space="preserve">
+    <value>Вид спереду</value>
+  </data>
+  <data name="INJURYMAP_BACK" xml:space="preserve">
+    <value>Вид ззаду</value>
+  </data>
+  <data name="INJURYMAP_DESCRIPTION" xml:space="preserve">
+    <value>Опис</value>
+  </data>
+  <data name="INJURYMAP_IMAGE" xml:space="preserve">
+    <value>Зображення</value>
+  </data>
+  <data name="MANDATORY_FIELD_DEACTIVATED_BY_RULESET" xml:space="preserve">
+    <value>Обов'язкове поле деактивовано правилом</value>
+  </data>
+  <data name="MANDATORY_FIELD_DEACTIVATED" xml:space="preserve">
+    <value>Обов'язкове поле деактивовано</value>
+  </data>
+  <data name="VOLUME_SUBSTANCE" xml:space="preserve">
+    <value>Речовина</value>
+  </data>
+  <data name="VOLUME_VOLUME" xml:space="preserve">
+    <value>Oб'єм</value>
+  </data>
+  <data name="VOLUME_RATE" xml:space="preserve">
+    <value>Швидкість</value>
+  </data>
+  <data name="VOLUME_CONCENTRATION" xml:space="preserve">
+    <value>Концентрація</value>
+  </data>
+  <data name="VOLUME_TIME_NOTE" xml:space="preserve">
+    <value>Час / Примітка</value>
+  </data>
+  <data name="VOLUME_TOTAL_IN" xml:space="preserve">
+    <value>Загальне надходження</value>
+  </data>
+  <data name="VOLUME_TOTAL_OUT" xml:space="preserve">
+    <value>Загальні втрати</value>
+  </data>
+  <data name="ODOMETER_VEHICLE" xml:space="preserve">
+    <value>Транспортний засіб</value>
+  </data>
+  <data name="ODOMETER_START" xml:space="preserve">
+    <value>Початок</value>
+  </data>
+  <data name="ODOMETER_END" xml:space="preserve">
+    <value>Кінець</value>
+  </data>
+  <data name="ODOMETER_DRIVEN_KM" xml:space="preserve">
+    <value>Пробіг, км</value>
+  </data>
+  <data name="VEHICLETRIP_VEHICLE" xml:space="preserve">
+    <value>Транспортний засіб</value>
+  </data>
+  <data name="VEHICLETRIP_USAGE_START" xml:space="preserve">
+    <value>Використання з</value>
+  </data>
+  <data name="VEHICLETRIP_USAGE_END" xml:space="preserve">
+    <value>Використання до</value>
+  </data>
+  <data name="VEHICLETRIP_PURPOSE" xml:space="preserve">
+    <value>Мета</value>
+  </data>
+  <data name="VEHICLETRIP_START" xml:space="preserve">
+    <value>Початок</value>
+  </data>
+  <data name="VEHICLETRIP_END" xml:space="preserve">
+    <value>Кінець</value>
+  </data>
+  <data name="VEHICLETRIP_DRIVEN_KM" xml:space="preserve">
+    <value>Пробіг, км</value>
+  </data>
+  <data name="VEHICLETRIP_DRIVER" xml:space="preserve">
+    <value>Водій</value>
+  </data>
+  <data name="VEHICLETRIP_CODRIVER" xml:space="preserve">
+    <value>Пасажир (другий водій)</value>
+  </data>
+  <data name="MULTIPLEHELPERHOURS_NAME" xml:space="preserve">
+    <value>Ім'я</value>
+  </data>
+  <data name="MULTIPLEHELPERHOURS_START" xml:space="preserve">
+    <value>Початок</value>
+  </data>
+  <data name="MULTIPLEHELPERHOURS_END" xml:space="preserve">
+    <value>Кінець</value>
+  </data>
+  <data name="STATUSTIMES_ALARMZEIT" xml:space="preserve">
+    <value>Час тривоги</value>
+  </data>
+  <data name="STATUSTIMES_DATUM" xml:space="preserve">
+    <value>Дата</value>
+  </data>
+  <data name="STATUSTIMES_STATUS3" xml:space="preserve">
+    <value>Прийнято</value>
+  </data>
+  <data name="STATUSTIMES_STATUS4" xml:space="preserve">
+    <value>Місце події</value>
+  </data>
+  <data name="STATUSTIMES_STATUS7" xml:space="preserve">
+    <value>Транспортування</value>
+  </data>
+  <data name="STATUSTIMES_STATUS8" xml:space="preserve">
+    <value>Місце призначення</value>
+  </data>
+  <data name="STATUSTIMES_EINSATZENDE" xml:space="preserve">
+    <value>Кінець виїзду</value>
+  </data>
+  <data name="GCS_TIME" xml:space="preserve">
+    <value>Час</value>
+  </data>
+  <data name="GCS_EYE" xml:space="preserve">
+    <value>Очі</value>
+  </data>
+  <data name="GCS_VERBAL" xml:space="preserve">
+    <value>Мовлення</value>
+  </data>
+  <data name="GCS_MOTOR" xml:space="preserve">
+    <value>Рухи</value>
+  </data>
+  <data name="GCS_TOTAL" xml:space="preserve">
+    <value>Сума</value>
+  </data>
+  <data name="GCS_LEGEND_NOT_ASSESSABLE" xml:space="preserve">
+    <value>Не оцінюється (C = очі закриті, T = інтубований/трахеостома)</value>
+  </data>
+  <data name="VENT_TIME" xml:space="preserve">
+    <value>Час</value>
+  </data>
+  <data name="VENT_MODE" xml:space="preserve">
+    <value>Режим</value>
+  </data>
+  <data name="VENT_AF" xml:space="preserve">
+    <value>ЧД</value>
+  </data>
+  <data name="VENT_PINSP" xml:space="preserve">
+    <value>Pinsp (абс.)</value>
+  </data>
+  <data name="VENT_DELTA_PINSP" xml:space="preserve">
+    <value>ΔPinsp (над PEEP)</value>
+  </data>
+  <data name="VENT_DELTA_PSUPP" xml:space="preserve">
+    <value>ΔPsupp (над PEEP)</value>
+  </data>
+  <data name="VENT_FLOW" xml:space="preserve">
+    <value>Потік</value>
+  </data>
+  <data name="VENT_AMPLITUDE" xml:space="preserve">
+    <value>Амплітуда</value>
+  </data>
+  <data name="VASC_TYPE_PVC" xml:space="preserve"><value>Периферичний венозний катетер</value></data>
+  <data name="VASC_TYPE_MIDLINE" xml:space="preserve"><value>Мідлайн-катетер</value></data>
+  <data name="VASC_TYPE_IO" xml:space="preserve"><value>Внутрішньокістковий доступ</value></data>
+  <data name="VASC_TYPE_ARTERIAL" xml:space="preserve"><value>Артеріальний катетер</value></data>
+  <data name="VASC_TYPE_CVC" xml:space="preserve"><value>Центральний венозний катетер</value></data>
+  <data name="VASC_TYPE_PICC" xml:space="preserve"><value>PICC</value></data>
+  <data name="VASC_TYPE_DIALYSIS" xml:space="preserve"><value>Катетер для діалізу</value></data>
+  <data name="VASC_TYPE_PORT" xml:space="preserve"><value>Імплантований порт</value></data>
+  <data name="VASC_TYPE_VENOUS_SHEATH" xml:space="preserve"><value>Венозний інтродʼюсер / катетер для швидкої інфузії</value></data>
+  <data name="VASC_TYPE_ARTERIAL_SHEATH" xml:space="preserve"><value>Артеріальний інтродʼюсер</value></data>
+  <data name="VASC_TYPE_UVC" xml:space="preserve"><value>Пупковий венозний катетер</value></data>
+  <data name="VASC_TYPE_UAC" xml:space="preserve"><value>Пупковий артеріальний катетер</value></data>
+  <data name="VASC_LOC_DORSAL_HAND" xml:space="preserve"><value>Тильна поверхня кисті</value></data>
+  <data name="VASC_LOC_FOREARM" xml:space="preserve"><value>Передпліччя</value></data>
+  <data name="VASC_LOC_ANTECUBITAL" xml:space="preserve"><value>Ліктьова ямка</value></data>
+  <data name="VASC_LOC_UPPER_ARM" xml:space="preserve"><value>Плече</value></data>
+  <data name="VASC_LOC_DORSAL_FOOT" xml:space="preserve"><value>Тильна поверхня стопи</value></data>
+  <data name="VASC_LOC_GREAT_SAPHENOUS_VEIN" xml:space="preserve"><value>Велика підшкірна вена</value></data>
+  <data name="VASC_LOC_EXTERNAL_JUGULAR_VEIN" xml:space="preserve"><value>Зовнішня яремна вена</value></data>
+  <data name="VASC_LOC_SCALP_VEIN" xml:space="preserve"><value>Вена волосистої частини голови</value></data>
+  <data name="VASC_LOC_BASILIC_VEIN" xml:space="preserve"><value>Медіальна підшкірна вена руки</value></data>
+  <data name="VASC_LOC_CEPHALIC_VEIN" xml:space="preserve"><value>Латеральна підшкірна вена руки</value></data>
+  <data name="VASC_LOC_BRACHIAL_VEIN" xml:space="preserve"><value>Плечова вена</value></data>
+  <data name="VASC_LOC_AXILLARY_VEIN" xml:space="preserve"><value>Пахвова вена</value></data>
+  <data name="VASC_LOC_POPLITEAL_VEIN" xml:space="preserve"><value>Підколінна вена</value></data>
+  <data name="VASC_LOC_INTERNAL_JUGULAR_VEIN" xml:space="preserve"><value>Внутрішня яремна вена</value></data>
+  <data name="VASC_LOC_SUBCLAVIAN_VEIN" xml:space="preserve"><value>Підключична вена</value></data>
+  <data name="VASC_LOC_FEMORAL_VEIN" xml:space="preserve"><value>Стегнова вена</value></data>
+  <data name="VASC_LOC_BRACHIOCEPHALIC_VEIN" xml:space="preserve"><value>Плечоголовна вена</value></data>
+  <data name="VASC_LOC_PROXIMAL_TIBIA" xml:space="preserve"><value>Проксимальний відділ великогомілкової кістки</value></data>
+  <data name="VASC_LOC_DISTAL_TIBIA" xml:space="preserve"><value>Дистальний відділ великогомілкової кістки</value></data>
+  <data name="VASC_LOC_PROXIMAL_HUMERUS" xml:space="preserve"><value>Проксимальний відділ плечової кістки</value></data>
+  <data name="VASC_LOC_DISTAL_FEMUR" xml:space="preserve"><value>Дистальний відділ стегнової кістки</value></data>
+  <data name="VASC_LOC_ILIAC_CREST" xml:space="preserve"><value>Клубовий гребінь</value></data>
+  <data name="VASC_LOC_STERNUM" xml:space="preserve"><value>Груднина</value></data>
+  <data name="VASC_LOC_RADIAL_ARTERY" xml:space="preserve"><value>Променева артерія</value></data>
+  <data name="VASC_LOC_ULNAR_ARTERY" xml:space="preserve"><value>Ліктьова артерія</value></data>
+  <data name="VASC_LOC_BRACHIAL_ARTERY" xml:space="preserve"><value>Плечова артерія</value></data>
+  <data name="VASC_LOC_AXILLARY_ARTERY" xml:space="preserve"><value>Пахвова артерія</value></data>
+  <data name="VASC_LOC_FEMORAL_ARTERY" xml:space="preserve"><value>Стегнова артерія</value></data>
+  <data name="VASC_LOC_DORSALIS_PEDIS_ARTERY" xml:space="preserve"><value>Тильна артерія стопи</value></data>
+  <data name="VASC_LOC_POSTERIOR_TIBIAL_ARTERY" xml:space="preserve"><value>Задня великогомілкова артерія</value></data>
+  <data name="VASC_LOC_SUPERFICIAL_TEMPORAL_ARTERY" xml:space="preserve"><value>Поверхнева скронева артерія</value></data>
+  <data name="VASC_LOC_CHEST_WALL" xml:space="preserve"><value>Грудна стінка</value></data>
+  <data name="VASC_LOC_UMBILICUS" xml:space="preserve"><value>Пупок</value></data>
+  <data name="VASC_SIDE_LEFT" xml:space="preserve"><value>ліворуч</value></data>
+  <data name="VASC_SIDE_RIGHT" xml:space="preserve"><value>праворуч</value></data>
+  <data name="VASC_COL_TYPE" xml:space="preserve"><value>Доступ</value></data>
+  <data name="VASC_COL_LOCATION" xml:space="preserve"><value>Локалізація</value></data>
+  <data name="VASC_COL_SIZE" xml:space="preserve"><value>Розмір</value></data>
+  <data name="VASC_COL_LUMENS" xml:space="preserve"><value>Просвіти</value></data>
+  <data name="VASC_COL_DEPTH" xml:space="preserve"><value>Глибина введення</value></data>
+  <data name="VASC_COL_PLACED" xml:space="preserve"><value>Встановлено</value></data>
+  <data name="VASC_COL_NOTES" xml:space="preserve"><value>Примітки</value></data>
+  <data name="VASC_FUNCTIONING" xml:space="preserve"><value>робочих</value></data>
+  <data name="VASC_NOTE_CATECHOLAMINES" xml:space="preserve"><value>Катехоламіни</value></data>
+  <data name="VASC_NOTE_IBP" xml:space="preserve"><value>Інвазивний АТ</value></data>
+  <data name="VASC_NOTE_PORT_NEEDLE" xml:space="preserve"><value>Голку порту встановлено</value></data>
+  <data name="VASC_NOTE_POSITION_VERIFIED" xml:space="preserve"><value>Положення перевірено</value></data>
+  <data name="VASC_NOTE_LIMITED_ASEPSIS" xml:space="preserve"><value>Обмежена асептика</value></data>
+  <data name="VASC_NOTE_MALFUNCTION" xml:space="preserve"><value>Не функціонує</value></data>
+  <data name="VASC_NOTE_REMOVED" xml:space="preserve"><value>Видалено/зміщено</value></data>
+  <data name="VASC_HINT_ADULTS_ONLY" xml:space="preserve"><value>Лише у дорослих</value></data>
+  <data name="BGA_PARAM_TEMPERATURE" xml:space="preserve"><value>Температура пацієнта</value></data>
+  <data name="BGA_PARAM_FIO2" xml:space="preserve"><value>FiO2</value></data>
+  <data name="BGA_PARAM_O2_FLOW" xml:space="preserve"><value>Потік O2</value></data>
+  <data name="BGA_PARAM_PH" xml:space="preserve"><value>pH</value></data>
+  <data name="BGA_PARAM_PCO2" xml:space="preserve"><value>pCO2</value></data>
+  <data name="BGA_PARAM_PO2" xml:space="preserve"><value>pO2</value></data>
+  <data name="BGA_PARAM_HCO3" xml:space="preserve"><value>HCO3- (актуальний)</value></data>
+  <data name="BGA_PARAM_HCO3_STD" xml:space="preserve"><value>HCO3- (стандартний)</value></data>
+  <data name="BGA_PARAM_TCO2" xml:space="preserve"><value>TCO2</value></data>
+  <data name="BGA_PARAM_BE_B" xml:space="preserve"><value>BE (кров)</value></data>
+  <data name="BGA_PARAM_BE_ECF" xml:space="preserve"><value>BE (ecf)</value></data>
+  <data name="BGA_PARAM_ANION_GAP" xml:space="preserve"><value>Аніонний проміжок</value></data>
+  <data name="BGA_PARAM_SO2" xml:space="preserve"><value>sO2</value></data>
+  <data name="BGA_PARAM_O2HB" xml:space="preserve"><value>O2Hb</value></data>
+  <data name="BGA_PARAM_HHB" xml:space="preserve"><value>HHb</value></data>
+  <data name="BGA_PARAM_COHB" xml:space="preserve"><value>COHb</value></data>
+  <data name="BGA_PARAM_METHB" xml:space="preserve"><value>MetHb</value></data>
+  <data name="BGA_PARAM_HBF" xml:space="preserve"><value>HbF</value></data>
+  <data name="BGA_PARAM_HB" xml:space="preserve"><value>Hb</value></data>
+  <data name="BGA_PARAM_HCT" xml:space="preserve"><value>Ht</value></data>
+  <data name="BGA_PARAM_NA" xml:space="preserve"><value>Na+</value></data>
+  <data name="BGA_PARAM_K" xml:space="preserve"><value>K+</value></data>
+  <data name="BGA_PARAM_CL" xml:space="preserve"><value>Cl-</value></data>
+  <data name="BGA_PARAM_ICA" xml:space="preserve"><value>Ca2+ (іонізований)</value></data>
+  <data name="BGA_PARAM_GLUCOSE" xml:space="preserve"><value>Глюкоза</value></data>
+  <data name="BGA_PARAM_LACTATE" xml:space="preserve"><value>Лактат</value></data>
+  <data name="BGA_PARAM_BILIRUBIN" xml:space="preserve"><value>Білірубін</value></data>
+  <data name="BGA_PARAM_CREATININE" xml:space="preserve"><value>Креатинін</value></data>
+  <data name="BGA_PARAM_UREA" xml:space="preserve"><value>Сечовина</value></data>
+  <data name="BGA_PARAM_BUN" xml:space="preserve"><value>BUN (азот сечовини)</value></data>
+  <data name="BGA_GROUP_CONTEXT" xml:space="preserve"><value>Умови взяття проби</value></data>
+  <data name="BGA_GROUP_ACID_BASE" xml:space="preserve"><value>Кислотно-лужний стан</value></data>
+  <data name="BGA_GROUP_OXIMETRY" xml:space="preserve"><value>Оксиметрія</value></data>
+  <data name="BGA_GROUP_ELECTROLYTES" xml:space="preserve"><value>Електроліти</value></data>
+  <data name="BGA_GROUP_METABOLITES" xml:space="preserve"><value>Метаболіти</value></data>
+  <data name="BGA_GROUP_RENAL" xml:space="preserve"><value>Функція нирок</value></data>
+  <data name="BGA_SAMPLE_ARTERIAL" xml:space="preserve"><value>Артеріальна</value></data>
+  <data name="BGA_SAMPLE_VENOUS" xml:space="preserve"><value>Венозна</value></data>
+  <data name="BGA_SAMPLE_CAPILLARY" xml:space="preserve"><value>Капілярна</value></data>
+  <data name="BGA_SAMPLE_CENTRAL_VENOUS" xml:space="preserve"><value>Центральна венозна</value></data>
+  <data name="BGA_SAMPLE_MIXED_VENOUS" xml:space="preserve"><value>Змішана венозна</value></data>
+  <data name="BGA_SAMPLE_UMBILICAL_ARTERIAL" xml:space="preserve"><value>Пуповина, артеріальна</value></data>
+  <data name="BGA_SAMPLE_UMBILICAL_VENOUS" xml:space="preserve"><value>Пуповина, венозна</value></data>
+  <data name="BGA_SAMPLE_ECMO_PRE_OXYGENATOR" xml:space="preserve"><value>ЕКМО до оксигенатора</value></data>
+  <data name="BGA_SAMPLE_ECMO_POST_OXYGENATOR" xml:space="preserve"><value>ЕКМО після оксигенатора</value></data>
+  <data name="BGA_O2_ROOM_AIR" xml:space="preserve"><value>Кімнатне повітря</value></data>
+  <data name="BGA_O2_NASAL_CANNULA" xml:space="preserve"><value>Носова канюля</value></data>
+  <data name="BGA_O2_MASK" xml:space="preserve"><value>Маска</value></data>
+  <data name="BGA_O2_NON_REBREATHER" xml:space="preserve"><value>Маска з резервуаром</value></data>
+  <data name="BGA_O2_HIGH_FLOW" xml:space="preserve"><value>Високопотокова оксигенація</value></data>
+  <data name="BGA_O2_NIV" xml:space="preserve"><value>НІВЛ/CPAP</value></data>
+  <data name="BGA_O2_INVASIVE" xml:space="preserve"><value>Інвазивна ШВЛ</value></data>
+  <data name="BGA_COL_TIME" xml:space="preserve"><value>Час</value></data>
+  <data name="BGA_COL_SAMPLE_TYPE" xml:space="preserve"><value>Проба</value></data>
+  <data name="BGA_COL_OXYGEN_DELIVERY" xml:space="preserve"><value>Подача O2</value></data>
+  <data name="BGA_CORRECTED_SHORT" xml:space="preserve"><value>(кор.)</value></data>
+  <data name="BGA_LEGEND_CORRECTED" xml:space="preserve"><value>(кор.) = значення скориговані на температуру пацієнта</value></data>
+  <data name="PERSONALDATA_GENDER_M" xml:space="preserve"><value>чоловіча</value></data>
+  <data name="PERSONALDATA_GENDER_W" xml:space="preserve"><value>жіноча</value></data>
+  <data name="PERSONALDATA_SELFPAYER_YES" xml:space="preserve"><value>так</value></data>
+</root>

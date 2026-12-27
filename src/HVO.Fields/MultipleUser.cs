@@ -1,5 +1,4 @@
 using HVO.Domain;
-using Quartz.Util;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -39,21 +38,12 @@ public class MultipleUser(Element element, FilledElements? filledElement, bool? 
     {
         if (filledElement is { Value: not null })
         {
-            container.Column(column =>
-            {
-                column.Item()
-                    .Row(row =>
-                    {
-                        row.Spacing(5);
-                        row.RelativeItem().Text(element.Name).Bold().FontColor(color);
-                        row.RelativeItem(2)
-                            .Border((float)0.5)
-                            .BorderColor(color)
-                            .ShrinkVertical()
-                            .Padding(3)
-                            .Text(string.Join(", ", filledElement.Value)).FontColor(color);
-                    });
-            });
+            ComposeLabelAbove(container, color, body =>
+                body.Border((float)0.5)
+                    .BorderColor(color)
+                    .ShrinkVertical()
+                    .Padding(3)
+                    .Text(string.Join(", ", filledElement.Value)).FontColor(color));
         }
     }
 }

@@ -21,7 +21,23 @@ public class QueryArchivedTemplateBasedOnVersionHandler : IRequestHandler<QueryA
 
     public async Task<TemplateOwner?> Handle(QueryArchivedTemplateBasedOnVersion request, CancellationToken cancellationToken)
     {
-        // Get all versions from our template objects
+        // Every version has its own key.
+        var versionedKey = $"{request.Id}/v{request.RequiredVersion}";
+        try
+        {
+            var (versionedTemplate, _) = await _mediator.Send(
+                new QueryArchivedTemplate(request.BucketName, versionedKey, null), cancellationToken);
+            if (versionedTemplate is not null)
+            {
+                return versionedTemplate;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "No object found at versioned key {Key}, falling back to legacy lookup via native bucket versioning", versionedKey);
+        }
+
+        // Older versions only exist as a version of the shared object.
         var listObjectsArgs = new ListObjectsArgs();
 
         listObjectsArgs.WithRecursive(true)
@@ -38,7 +54,6 @@ public class QueryArchivedTemplateBasedOnVersionHandler : IRequestHandler<QueryA
             return null;
         }
 
-        // iterate over all existing versions to find the correct one
         await foreach (var version in versions.WithCancellation(cancellationToken))
         {
 
@@ -47,6 +62,8 @@ public class QueryArchivedTemplateBasedOnVersionHandler : IRequestHandler<QueryA
             {
                 continue;
             }
+
+            _logger.LogDebug("Found version {VersionId} for document {Id}", version.VersionId, request.Id);
 
             return tempVersionedTemplate;
         }

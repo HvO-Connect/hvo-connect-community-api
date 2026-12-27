@@ -3,13 +3,14 @@ using API.Controllers.RequestTypes;
 using API.Data;
 using API.Data.Mappers;
 using API.Data.Mappers.GroupMapperDTOs;
+using API.Filters;
 using Asp.Versioning;
 using HVO.Domain.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Quartz.Util;
+using HVO.Domain;
 using EntityMapper = API.Data.Mappers.EntityMapper;
 
 namespace API.Controllers;
@@ -17,6 +18,7 @@ namespace API.Controllers;
 [ApiController]
 [ApiVersion(1.0)]
 [Route("v{version:apiVersion}/system"), Authorize]
+[EncryptedRequest(Required = true)]
 public class SystemController : ControllerBase
 {
     private readonly ILogger<SystemController> _logger;
@@ -29,6 +31,58 @@ public class SystemController : ControllerBase
     {
         _logger = logger;
         _dbContext = dbContext;
+    }
+
+    [HttpGet, Route("entities"), Authorize, PermissionRequirement(PermissionIdentifiers.ManageGroup)]
+    public async Task<Results<Ok<List<EntityDTO>>, ProblemHttpResult>> GetAllEntities([FromQuery] int page = 0,
+        [FromQuery] string nameStartsWith = "")
+    {
+        IQueryable<IEntity> query = _dbContext.UserEntities.Cast<IEntity>().Include(x => x.GroupRoles).ThenInclude(x => x.Group)
+            .OrderBy(member => member.Id);
+        IQueryable<IEntity> queryGroupsEntities = _dbContext.GroupEntities.Cast<IEntity>().Include(x => x.GroupRoles).ThenInclude(x => x.Group).OrderBy(member => member.Id);
+        if (!nameStartsWith.IsNullOrWhiteSpace())
+        {
+            query = query.Where(x => x.Name.StartsWith(nameStartsWith));
+            queryGroupsEntities = queryGroupsEntities.Where(x => x.Name.StartsWith(nameStartsWith));
+        }
+
+        var entities = await query
+            .Skip(100 * page)
+            .Take(100)
+            .Select(entity => _entityMapper.EntityToDTO(entity))
+            .ToListAsync(cancellationToken: HttpContext.RequestAborted);
+        var groupsEntities = await queryGroupsEntities
+            .Skip(100 * page)
+            .Take(100)
+            .Select(entity => _entityMapper.EntityToDTO(entity))
+            .ToListAsync(cancellationToken: HttpContext.RequestAborted);
+        entities.AddRange(groupsEntities);
+
+        return TypedResults.Ok(entities);
+    }
+
+    [HttpGet, Route("entities/groups"), Authorize, PermissionRequirement(PermissionIdentifiers.CreateRole)]
+    public async Task<Results<Ok<List<GroupEntityDTO>>, ProblemHttpResult>> GetAllGroupEntities(
+        [FromQuery] int page = 0,
+        [FromQuery] string nameStartsWith = "")
+    {
+        IQueryable<GroupEntity> query = _dbContext.GroupEntities
+            .Include(groupEntity => groupEntity.Members)
+            .Include(groupEntity => groupEntity.GroupRoles).ThenInclude(x => x.Group)
+            .OrderBy(member => member.Id);
+
+        if (!nameStartsWith.IsNullOrWhiteSpace())
+        {
+            query = query.Where(x => x.Name.StartsWith(nameStartsWith));
+        }
+
+        var entities = await query
+            .Skip(100 * page)
+            .Take(100)
+            .Select(entity => _entityMapper.GroupEntityToDTO(entity))
+            .ToListAsync(cancellationToken: HttpContext.RequestAborted);
+
+        return TypedResults.Ok(entities);
     }
 
     [HttpGet, Route("entities/users"), Authorize]
@@ -75,7 +129,12 @@ public class SystemController : ControllerBase
                 );
 
                 if (!authorizedGroups.Any())
-                    return TypedResults.Forbid();
+                {
+                    if (!user.HasPermission<ApplicationPermission>(PermissionIdentifiers.ManageGroup))
+                    {
+                        return TypedResults.Forbid();
+                    }
+                }
 
                 query = _dbContext.UserEntities
                     .Include(user => user.MemberOfGroupEntities)
@@ -87,14 +146,96 @@ public class SystemController : ControllerBase
 
         if (!nameStartsWith.IsNullOrWhiteSpace())
         {
-            query = query.Where(x => x.Name.StartsWith(nameStartsWith));
+            var search = nameStartsWith.Trim().ToLower();
+            var like = search + "%";
+            query = query.Where(x =>
+                EF.Functions.Like(x.Name.ToLower(), like) ||
+                (x.FirstName != null && EF.Functions.Like(x.FirstName.ToLower(), like)) ||
+                (x.LastName != null && EF.Functions.Like(x.LastName.ToLower(), like)));
         }
 
         var entities = await query
+            .Skip(100 * page)
+            .Take(100)
             .Select(entity => _entityMapper.UserEntityToDTO(entity))
             .ToListAsync(cancellationToken: HttpContext.RequestAborted);
 
         return TypedResults.Ok(entities);
+    }
+
+    [HttpGet, Route("hiorg/groups"), Authorize, PermissionRequirement(PermissionIdentifiers.ManageGroup)]
+    public async Task<Results<Ok<List<HiorgGroupVisibilityDTO>>, ProblemHttpResult>> GetHiorgGroups()
+    {
+        var groups = await _dbContext.HiorgGroupVisibilities
+            .OrderBy(group => group.Name)
+            .Select(group => new HiorgGroupVisibilityDTO(group.Name, group.CannotSeeOtherGroups, group.CannotSeeOtherGroupsEvenWithAdvancedPermissions))
+            .ToListAsync(cancellationToken: HttpContext.RequestAborted);
+
+        return TypedResults.Ok(groups);
+    }
+
+    [HttpPost, Route("hiorg/groups"), Authorize, PermissionRequirement(PermissionIdentifiers.ManageGroup)]
+    public async Task<Results<Ok<List<HiorgGroupVisibilityDTO>>, ProblemHttpResult>> UpsertHiorgGroups(
+        [FromBody] ICollection<UpsertHiorgGroupVisibilityModel> groups)
+    {
+        if (groups is null || groups.Count == 0)
+        {
+            return TypedResults.Problem("No groups provided.", statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        var normalized = groups
+            .Select(group => new
+            {
+                Name = group.Name?.Trim(),
+                group.CannotSeeOtherGroups,
+                group.CannotSeeOtherGroupsEvenWithAdvancedPermissions
+            })
+            .Where(group => !string.IsNullOrWhiteSpace(group.Name))
+            .GroupBy(group => group.Name!, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.Last())
+            .ToList();
+
+        if (normalized.Count == 0)
+        {
+            return TypedResults.Problem("No valid group names provided.", statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        var normalizedNames = normalized.Select(group => group.Name!).ToList();
+        var normalizedLower = normalizedNames.Select(name => name.ToLowerInvariant()).ToList();
+
+        var existing = await _dbContext.HiorgGroupVisibilities
+            .Where(group => normalizedLower.Contains(group.Name.ToLower()))
+            .ToListAsync(cancellationToken: HttpContext.RequestAborted);
+
+        var existingByName = existing.ToDictionary(group => group.Name, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var group in normalized)
+        {
+            if (existingByName.TryGetValue(group.Name!, out var existingGroup))
+            {
+                existingGroup.CannotSeeOtherGroups = group.CannotSeeOtherGroups;
+                existingGroup.CannotSeeOtherGroupsEvenWithAdvancedPermissions = group.CannotSeeOtherGroupsEvenWithAdvancedPermissions;
+                continue;
+            }
+
+            _dbContext.HiorgGroupVisibilities.Add(new HiorgGroupVisibility
+            {
+                Id = Guid.NewGuid(),
+                Name = group.Name!,
+                CannotSeeOtherGroups = group.CannotSeeOtherGroups,
+                CannotSeeOtherGroupsEvenWithAdvancedPermissions = group.CannotSeeOtherGroupsEvenWithAdvancedPermissions
+            });
+        }
+
+        await _dbContext.SaveChangesAsync(HttpContext.RequestAborted);
+
+        var updated = await _dbContext.HiorgGroupVisibilities
+            .Where(group => normalizedLower.Contains(group.Name.ToLower()))
+            .OrderBy(group => group.Name)
+            .Select(group => new HiorgGroupVisibilityDTO(group.Name, group.CannotSeeOtherGroups, group.CannotSeeOtherGroupsEvenWithAdvancedPermissions))
+            .ToListAsync(cancellationToken: HttpContext.RequestAborted);
+
+        return TypedResults.Ok(updated);
     }
 
     [HttpGet, Route("roles"), Authorize, PermissionRequirement(PermissionIdentifiers.CreateRole)]
@@ -105,6 +246,8 @@ public class SystemController : ControllerBase
             .Include(role => role.RoleGroupMembers)
             .Include(role => role.Permissions)
             .OrderBy(role => role.Id)
+            .Skip(100 * page)
+            .Take(100)
             .Select(role => _groupMapper.RoleToDTO(role))
             .ToListAsync(cancellationToken: HttpContext.RequestAborted);
 
@@ -126,6 +269,23 @@ public class SystemController : ControllerBase
             return TypedResults.NotFound("Role could not be found");
 
         return TypedResults.Ok(applicationRole);
+    }
+
+    [HttpGet, Route("roles/{roleId:guid}/users"), Authorize, PermissionRequirement(PermissionIdentifiers.CreateRole)]
+    public async Task<Results<Ok<List<LeanUserEntity>>, NotFound<string>>> GetUsersForRole(Guid roleId)
+    {
+        var exists = await _dbContext.ApplicationRoles
+            .AnyAsync(r => r.Id == roleId, HttpContext.RequestAborted);
+        if (!exists) return TypedResults.NotFound("Role does not exist");
+
+        var users = await _dbContext.ApplicationRoles
+            .Where(r => r.Id == roleId)
+            .SelectMany(r => r.RoleUserMembers)
+            .OrderBy(u => u.Name)
+            .Select(u => new LeanUserEntity(u.Id, u.Name))
+            .ToListAsync(HttpContext.RequestAborted);
+
+        return TypedResults.Ok(users);
     }
 
     [HttpPost, Route("roles"), Authorize, PermissionRequirement(PermissionIdentifiers.CreateRole)]

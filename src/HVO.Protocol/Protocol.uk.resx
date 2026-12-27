@@ -11,6 +11,18 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="ProtocolApproved_Subject" xml:space="preserve">
+    <value>Ваш протокол було затверджено</value>
+  </data>
+  <data name="ProtocolApproved_Body" xml:space="preserve">
+    <value>Протокол під назвою: {0} було затверджено.</value>
+  </data>
+  <data name="ProtocolDeclined_Subject" xml:space="preserve">
+    <value>Ваш протокол було відхилено</value>
+  </data>
+  <data name="ProtocolDeclined_Body" xml:space="preserve">
+    <value>Протокол під назвою: {0} було відхилено.</value>
+  </data>
   <data name="PROTOCOL_DATE" xml:space="preserve">
     <value>дата</value>
   </data>
@@ -22,6 +34,9 @@
   </data>
   <data name="PROTOCOL_STATE" xml:space="preserve">
     <value>Статус затвердження протоколу</value>
+  </data>
+  <data name="STATE_DRAFT" xml:space="preserve">
+    <value>Чернетка</value>
   </data>
   <data name="PROTOCOL_TIME" xml:space="preserve">
     <value>Час доби</value>
@@ -43,5 +58,144 @@
   </data>
   <data name="CHANGED_BY" xml:space="preserve">
     <value>змінено</value>
+  </data>
+  <data name="ProtocolApproved_HtmlBody" xml:space="preserve">
+    <value>&lt;!doctype html&gt;
+        &lt;html&gt;
+          &lt;head&gt;
+            &lt;meta charset="utf-8" /&gt;
+            &lt;meta name="viewport" content="width=device-width,initial-scale=1" /&gt;
+          &lt;/head&gt;
+          &lt;body style="margin:0;padding:20px;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif;"&gt;
+            &lt;div style="max-width:600px;margin:0 auto;background:#ffffff;padding:20px;border-radius:6px;color:#333;"&gt;
+              &lt;p style="margin:0 0 16px 0;"&gt;Вітаємо, {0}&lt;/p&gt;
+              &lt;p style="margin:0 0 16px 0;"&gt;Ваш протокол щойно було схвалено. Дякуємо за відправлення.&lt;/p&gt;
+              &lt;p style="margin:0 0 16px 0;"&gt;Назва: &lt;strong&gt;{1}&lt;/strong&gt;&lt;/p&gt;
+              
+              &lt;div style="margin:20px 0;"&gt;
+                &lt;a href="{2}" style="display:inline-block;padding:12px 20px;background:#2C363F;color:#ffffff;text-decoration:none;border-radius:16px;margin-right:10px;margin-bottom:10px;"&gt;{3}&lt;/a&gt;
+                &lt;a href="{4}" style="display:inline-block;padding:12px 20px;background:#2C363F;color:#ffffff;text-decoration:none;border-radius:16px;margin-bottom:10px;"&gt;{5}&lt;/a&gt;
+              &lt;/div&gt;
+              
+              &lt;hr style="border:none;border-top:1px solid #eee;margin:20px 0;" /&gt;
+              &lt;p style="font-size:12px;color:#777;margin:0;"&gt;
+              HvO-Connect
+            &lt;/p&gt;
+            &lt;/div&gt;
+          &lt;/body&gt;
+        &lt;/html&gt;</value>
+  </data>
+
+  <data name="ProtocolDeclined_HtmlBody" xml:space="preserve">
+    <value>&lt;!doctype html&gt;
+        &lt;html&gt;
+          &lt;head&gt;
+            &lt;meta charset="utf-8" /&gt;
+            &lt;meta name="viewport" content="width=device-width,initial-scale=1" /&gt;
+          &lt;/head&gt;
+          &lt;body style="margin:0;padding:20px;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif;"&gt;
+            &lt;div style="max-width:600px;margin:0 auto;background:#ffffff;padding:20px;border-radius:6px;color:#333;"&gt;
+              &lt;p style="margin:0 0 16px 0;"&gt;Вітаємо, {0}&lt;/p&gt;
+              &lt;p style="margin:0 0 16px 0;"&gt;Ваш протокол щойно було відхилено.&lt;/p&gt;
+              &lt;p style="margin:0 0 16px 0;"&gt;Назва: &lt;strong&gt;{1}&lt;/strong&gt;&lt;/p&gt;
+              
+              &lt;div style="margin:20px 0;"&gt;
+                &lt;a href="{2}" style="display:inline-block;padding:12px 20px;background:#2C363F;color:#ffffff;text-decoration:none;border-radius:16px;margin-right:10px;margin-bottom:10px;"&gt;{3}&lt;/a&gt;
+                &lt;a href="{4}" style="display:inline-block;padding:12px 20px;background:#2C363F;color:#ffffff;text-decoration:none;border-radius:16px;margin-bottom:10px;"&gt;{5}&lt;/a&gt;
+              &lt;/div&gt;
+
+              &lt;hr style="border:none;border-top:1px solid #eee;margin:20px 0;" /&gt;
+              &lt;p style="font-size:12px;color:#777;margin:0;"&gt;
+              HvO-Connect
+            &lt;/p&gt;
+              &lt;/div&gt;
+          &lt;/body&gt;
+        &lt;/html&gt;</value>
+  </data>
+  <data name="Protocol_OpenButton" xml:space="preserve">
+  <value>Відкрити HvO-Connect</value>
+  </data>
+  <data name="Protocol_OpenWebButton" xml:space="preserve">
+    <value>Відкрити вебзастосунок</value>
+  </data>
+  <data name="SystemExport_Subject" xml:space="preserve">
+    <value>HvO-Connect: системний експорт готовий</value>
+  </data>
+  <data name="SystemExport_HtmlBody" xml:space="preserve">
+    <value>&lt;!doctype html&gt;
+      &lt;html&gt;
+        &lt;head&gt;
+          &lt;meta charset="utf-8" /&gt;
+          &lt;meta name="viewport" content="width=device-width,initial-scale=1" /&gt;
+        &lt;/head&gt;
+        &lt;body style="margin:0;padding:20px;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif;"&gt;
+          &lt;div style="max-width:600px;margin:0 auto;background:#ffffff;padding:20px;border-radius:6px;color:#333;"&gt;
+            &lt;p style="margin:0 0 16px 0;"&gt;Вітаємо, {0}&lt;/p&gt;
+            &lt;p style="margin:0 0 16px 0;"&gt;Ваш системний експорт було успішно створено і тепер готовий до завантаження в додатку.&lt;/p&gt;
+            &lt;p style="margin:0 0 8px 0;"&gt;Файл: &lt;strong&gt;{1}&lt;/strong&gt;&lt;/p&gt;
+            &lt;p style="margin:0 0 16px 0;"&gt;Область: &lt;strong&gt;{2}&lt;/strong&gt;&lt;/p&gt;
+            &lt;p style="margin:0 0 8px 0;font-weight:bold;"&gt;Пароль ZIP (AES-256) — збережіть його в безпечному місці:&lt;/p&gt;
+            &lt;p style="margin:0 0 16px 0;padding:12px 16px;background:#f0f0f0;border-left:4px solid #2C363F;font-family:monospace;font-size:14px;word-break:break-all;"&gt;{3}&lt;/p&gt;
+            &lt;p style="margin:0 0 8px 0;"&gt;Відкрийте за допомогою 7-Zip або WinZip. Структура папок:&lt;/p&gt;
+            &lt;p style="margin:0 0 16px 0;padding:10px 14px;background:#f8f8f8;font-family:monospace;font-size:12px;line-height:1.6;"&gt;Protokolle/[GroupName]/[Date]_[Template].pdf&lt;br /&gt;Vorlagen/[GroupName]/[TemplateName].pdf&lt;br /&gt;Metadaten/ (JSON/NDJSON)&lt;/p&gt;
+            &lt;p style="margin:0 0 20px 0;color:#c0392b;font-size:13px;"&gt;&lt;strong&gt;УВАГА:&lt;/strong&gt; Цей пароль не зберігається. Зберігайте його в безпечному місці.&lt;/p&gt;
+            &lt;div style="margin:20px 0;"&gt;
+              &lt;a href="{4}" style="display:inline-block;padding:12px 20px;background:#2C363F;color:#ffffff;text-decoration:none;border-radius:16px;margin-right:10px;margin-bottom:10px;"&gt;{5}&lt;/a&gt;
+              &lt;a href="{6}" style="display:inline-block;padding:12px 20px;background:#2C363F;color:#ffffff;text-decoration:none;border-radius:16px;margin-bottom:10px;"&gt;{7}&lt;/a&gt;
+            &lt;/div&gt;
+            &lt;hr style="border:none;border-top:1px solid #eee;margin:20px 0;" /&gt;
+            &lt;p style="font-size:12px;color:#777;margin:0;"&gt;
+              HvO-Connect
+            &lt;/p&gt;
+          &lt;/div&gt;
+        &lt;/body&gt;
+      &lt;/html&gt;</value>
+  </data>  <data name="ProtocolDraftsThreshold_Subject" xml:space="preserve">
+    <value>У вас {0} чернеток протоколів</value>
+  </data>
+  <data name="ProtocolDraftsThreshold_HtmlBody" xml:space="preserve">
+    <value>&lt;!doctype html&gt;
+      &lt;html&gt;
+        &lt;head&gt;
+          &lt;meta charset="utf-8" /&gt;
+          &lt;meta name="viewport" content="width=device-width,initial-scale=1" /&gt;
+        &lt;/head&gt;
+        &lt;body style="margin:0;padding:20px;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif;"&gt;
+          &lt;div style="max-width:600px;margin:0 auto;background:#ffffff;padding:20px;border-radius:6px;color:#333;"&gt;
+            &lt;p style="margin:0 0 16px 0;"&gt;Вітаємо, {0}&lt;/p&gt;
+            &lt;p style="margin:0 0 16px 0;"&gt;Наразі у вас є &lt;strong&gt;{1}&lt;/strong&gt; чернеток протоколів. Будь ласка, перегляньте їх і надішліть або видаліть непотрібні чернетки.&lt;/p&gt;
+            &lt;div style="margin:20px 0;"&gt;
+              &lt;a href="{2}" style="display:inline-block;padding:12px 20px;background:#2C363F;color:#ffffff;text-decoration:none;border-radius:16px;margin-right:10px;margin-bottom:10px;"&gt;{3}&lt;/a&gt;
+              &lt;a href="{4}" style="display:inline-block;padding:12px 20px;background:#2C363F;color:#ffffff;text-decoration:none;border-radius:16px;margin-bottom:10px;"&gt;{5}&lt;/a&gt;
+            &lt;/div&gt;
+            &lt;hr style="border:none;border-top:1px solid #eee;margin:20px 0;" /&gt;
+            &lt;p style="font-size:12px;color:#777;margin:0;"&gt;
+              HvO-Connect
+            &lt;/p&gt;
+          &lt;/div&gt;
+        &lt;/body&gt;
+      &lt;/html&gt;</value>
+  </data>
+  <data name="TestEmail_Subject" xml:space="preserve">
+    <value>HvO-Connect: Тестове сповіщення</value>
+  </data>
+  <data name="TestEmail_HtmlBody" xml:space="preserve">
+    <value>&lt;!doctype html&gt;
+      &lt;html&gt;
+        &lt;head&gt;
+          &lt;meta charset="utf-8" /&gt;
+          &lt;meta name="viewport" content="width=device-width,initial-scale=1" /&gt;
+        &lt;/head&gt;
+        &lt;body style="margin:0;padding:20px;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif;"&gt;
+          &lt;div style="max-width:600px;margin:0 auto;background:#ffffff;padding:20px;border-radius:6px;color:#333;"&gt;
+            &lt;p style="margin:0 0 16px 0;"&gt;Вітаємо, {0}&lt;/p&gt;
+            &lt;p style="margin:0 0 16px 0;"&gt;Це тестове сповіщення від HvO-Connect. Якщо ви отримали цей лист, ваші електронні сповіщення налаштовані правильно.&lt;/p&gt;
+            &lt;hr style="border:none;border-top:1px solid #eee;margin:20px 0;" /&gt;
+            &lt;p style="font-size:12px;color:#777;margin:0;"&gt;
+              HvO-Connect
+            &lt;/p&gt;
+          &lt;/div&gt;
+        &lt;/body&gt;
+      &lt;/html&gt;</value>
   </data>
 </root>
